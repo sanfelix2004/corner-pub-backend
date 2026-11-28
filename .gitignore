@@ -14,3 +14,7 @@ data/
 .env
 scripts/generated-photos/
 
+# Credenziali VPS Aruba (mai in git)
+scripts/.aruba.env
+scripts/.aruba.env.*
+
