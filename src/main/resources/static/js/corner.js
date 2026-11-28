@@ -1245,7 +1245,8 @@ async function maybeShowAdvent() {
     const res = await fetch(API.advent, { headers: { Accept: 'application/json' } });
     if (res.status === 204 || !res.ok) return false;
     const promo = await res.json();
-    if (!promo || !promo.sconto) return false;
+    // Slide vuota o senza sconto → nessuna card.
+    if (!promo || !String(promo.sconto || '').trim()) return false;
     if (store.get(adventStorageKey(promo)) === '1') return false;
     openAdventDialog(promo);
     return true;

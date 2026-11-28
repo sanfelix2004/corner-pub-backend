@@ -114,10 +114,17 @@ public class AdventService {
             return Optional.empty();
         }
 
+        // Se la casella è vuota (niente sconto) o non attiva, il sito non mostra nulla.
         return dayRepository.findByAnnoAndGiorno(anno, giorno)
-                .filter(AdventDay::isAttivo)
-                .filter(d -> d.getSconto() != null && !d.getSconto().isBlank())
+                .filter(AdventService::isFilledAndActive)
                 .map(AdventDayResponse::new);
+    }
+
+    /** Solo i giorni compilati (con sconto) e attivi vengono mostrati al cliente. */
+    static boolean isFilledAndActive(AdventDay day) {
+        if (day == null || !day.isAttivo()) return false;
+        String sconto = day.getSconto();
+        return sconto != null && !sconto.isBlank();
     }
 
     @Transactional

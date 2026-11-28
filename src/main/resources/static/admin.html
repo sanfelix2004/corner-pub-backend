@@ -1034,7 +1034,7 @@
             <h4><i class="fas fa-gift"></i> Calendario Avvento</h4>
             <p class="text-muted mb-3">
                 Dal 1 al 23 dicembre sul sito compare una card animata: il cliente la apre e scopre lo sconto del giorno.
-                Compila le 23 caselle qui sotto. Solo i giorni <strong>attivi</strong> con uno sconto valorizzato vengono mostrati.
+                Compila le 23 caselle qui sotto. <strong>Se una casella è vuota (senza sconto) oppure non è attiva, sul sito non compare nulla</strong> per quel giorno.
             </p>
 
             <div class="form-card mb-4" id="adventSettingsCard">
@@ -2599,9 +2599,16 @@
             const sconto = card.querySelector('[data-field="sconto"]')?.value?.trim() || '';
             const descrizione = card.querySelector('[data-field="descrizione"]')?.value?.trim() || '';
             const attivo = !!card.querySelector('[data-field="attivo"]')?.checked;
-            if (attivo && !sconto) {
-                alert('Per attivare il giorno ' + giorno + ' inserisci lo sconto/premio');
-                return;
+            if (!sconto) {
+                // Casella vuota: sul sito non esce nulla (anche se "Attivo" era spuntato).
+                const attivoCheck = card.querySelector('[data-field="attivo"]');
+                if (attivoCheck) attivoCheck.checked = false;
+                attivo = false;
+            } else if (!attivo) {
+                // Con lo sconto compilato attiviamo la casella, così compare sul sito.
+                const attivoCheck = card.querySelector('[data-field="attivo"]');
+                if (attivoCheck) attivoCheck.checked = true;
+                attivo = true;
             }
             try {
                 const res = await fetch(`/admin/advent/${adventState.anno}/${giorno}`, {
