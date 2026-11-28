@@ -17,7 +17,6 @@ const STORAGE = {
   booking: 'consent.booking',
   social: 'consent.social',
   eventsPopup: 'eventsPopupShown',
-  adventPrefix: 'advent.opened.',
 };
 
 const DEFAULT_PHOTO = 'images/placeholder.svg';
@@ -1056,11 +1055,6 @@ let adventAudioCtx = null;
 let adventFxRaf = 0;
 let adventOpened = false;
 
-function adventStorageKey(promo) {
-  if (promo && promo.test) return `${STORAGE.adventPrefix}test-${promo.anno}`;
-  return `${STORAGE.adventPrefix}${promo.anno}-${String(promo.giorno).padStart(2, '0')}`;
-}
-
 function ensureAdventAudio() {
   if (adventAudioCtx) return adventAudioCtx;
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1194,7 +1188,6 @@ function closeAdventDialog() {
 function flipAdventCard(promo) {
   if (adventOpened || !adventEls.card) return;
   adventOpened = true;
-  store.set(adventStorageKey(promo), '1');
   adventEls.card.classList.add('is-shake');
   playAdventRevealSound();
   setTimeout(() => {
@@ -1228,13 +1221,9 @@ function openAdventDialog(promo) {
     }
   };
   adventEls.closeBtn.onclick = () => closeAdventDialog();
-  adventEls.skip.onclick = () => {
-    store.set(adventStorageKey(promo), '1');
-    closeAdventDialog();
-  };
+  adventEls.skip.onclick = () => closeAdventDialog();
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    store.set(adventStorageKey(promo), '1');
     closeAdventDialog();
   }, { once: true });
 }
@@ -1250,9 +1239,9 @@ async function maybeShowAdvent() {
     const res = await fetch(API.advent, { headers: { Accept: 'application/json' } });
     if (res.status === 204 || !res.ok) return false;
     const promo = await res.json();
-    // Slide vuota o senza sconto → nessuna card.
+    // Slide vuota o senza premio → nessuna card.
     if (!promo || !String(promo.sconto || '').trim()) return false;
-    if (store.get(adventStorageKey(promo)) === '1') return false;
+    // Ogni ingresso in pagina: la card esce di nuovo.
     openAdventDialog(promo);
     return true;
   } catch (err) {
