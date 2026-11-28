@@ -1057,6 +1057,7 @@ let adventFxRaf = 0;
 let adventOpened = false;
 
 function adventStorageKey(promo) {
+  if (promo && promo.test) return `${STORAGE.adventPrefix}test-${promo.anno}`;
   return `${STORAGE.adventPrefix}${promo.anno}-${String(promo.giorno).padStart(2, '0')}`;
 }
 
@@ -1165,10 +1166,14 @@ function spawnAdventConfetti(burst = false) {
 }
 
 function fillAdventPromo(promo) {
-  if (adventEls.dayLabel) adventEls.dayLabel.textContent = `Giorno ${promo.giorno} dicembre`;
+  if (adventEls.dayLabel) {
+    adventEls.dayLabel.textContent = promo.test
+      ? 'Modalità test'
+      : `Giorno ${promo.giorno} dicembre`;
+  }
   if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri la sorpresa';
   if (adventEls.prize) adventEls.prize.textContent = promo.sconto || '';
-  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Promo del giorno';
+  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Sorpresa del giorno';
   if (adventEls.prizeDesc) {
     adventEls.prizeDesc.textContent = promo.descrizione || 'Mostra questa sorpresa allo staff del Corner.';
   }

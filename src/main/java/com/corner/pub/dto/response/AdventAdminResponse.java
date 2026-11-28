@@ -6,17 +6,14 @@ public class AdventAdminResponse {
 
     private boolean abilitato;
     private Integer forzaGiorno;
+    private boolean testAttivo;
+    private String testTitolo;
+    private String testPremio;
+    private String testDescrizione;
     private int anno;
     private List<AdventDayResponse> giorni;
 
     public AdventAdminResponse() {
-    }
-
-    public AdventAdminResponse(boolean abilitato, Integer forzaGiorno, int anno, List<AdventDayResponse> giorni) {
-        this.abilitato = abilitato;
-        this.forzaGiorno = forzaGiorno;
-        this.anno = anno;
-        this.giorni = giorni;
     }
 
     public boolean isAbilitato() {
@@ -33,6 +30,38 @@ public class AdventAdminResponse {
 
     public void setForzaGiorno(Integer forzaGiorno) {
         this.forzaGiorno = forzaGiorno;
+    }
+
+    public boolean isTestAttivo() {
+        return testAttivo;
+    }
+
+    public void setTestAttivo(boolean testAttivo) {
+        this.testAttivo = testAttivo;
+    }
+
+    public String getTestTitolo() {
+        return testTitolo;
+    }
+
+    public void setTestTitolo(String testTitolo) {
+        this.testTitolo = testTitolo;
+    }
+
+    public String getTestPremio() {
+        return testPremio;
+    }
+
+    public void setTestPremio(String testPremio) {
+        this.testPremio = testPremio;
+    }
+
+    public String getTestDescrizione() {
+        return testDescrizione;
+    }
+
+    public void setTestDescrizione(String testDescrizione) {
+        this.testDescrizione = testDescrizione;
     }
 
     public int getAnno() {

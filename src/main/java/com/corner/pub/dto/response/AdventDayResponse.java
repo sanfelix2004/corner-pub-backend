@@ -1,6 +1,7 @@
 package com.corner.pub.dto.response;
 
 import com.corner.pub.model.AdventDay;
+import com.corner.pub.model.AdventSettings;
 
 public class AdventDayResponse {
 
@@ -9,8 +10,11 @@ public class AdventDayResponse {
     private int giorno;
     private String titolo;
     private String descrizione;
+    /** Premio/offerta a testo libero (campo storico "sconto"). */
     private String sconto;
     private boolean attivo;
+    /** true = card di test indipendente dal giorno di calendario. */
+    private boolean test;
 
     public AdventDayResponse() {
     }
@@ -23,6 +27,20 @@ public class AdventDayResponse {
         this.descrizione = day.getDescrizione();
         this.sconto = day.getSconto();
         this.attivo = day.isAttivo();
+        this.test = false;
+    }
+
+    public static AdventDayResponse fromTest(AdventSettings settings, int anno) {
+        AdventDayResponse r = new AdventDayResponse();
+        r.id = null;
+        r.anno = anno;
+        r.giorno = 0;
+        r.titolo = settings.getTestTitolo();
+        r.descrizione = settings.getTestDescrizione();
+        r.sconto = settings.getTestPremio();
+        r.attivo = true;
+        r.test = true;
+        return r;
     }
 
     public Long getId() {
@@ -79,5 +97,13 @@ public class AdventDayResponse {
 
     public void setAttivo(boolean attivo) {
         this.attivo = attivo;
+    }
+
+    public boolean isTest() {
+        return test;
+    }
+
+    public void setTest(boolean test) {
+        this.test = test;
     }
 }

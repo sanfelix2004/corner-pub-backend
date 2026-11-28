@@ -41,12 +41,13 @@ public class AdventService {
     @Transactional
     public AdventAdminResponse getAdmin(Integer annoOverride) {
         AdventSettings settings = requireSettings();
+        ensureDefaultTest(settings);
         int anno = resolveAnno(annoOverride);
         ensureDays(anno);
         List<AdventDayResponse> giorni = dayRepository.findByAnnoOrderByGiornoAsc(anno).stream()
                 .map(AdventDayResponse::new)
                 .toList();
-        return new AdventAdminResponse(settings.isAbilitato(), settings.getForzaGiorno(), anno, giorni);
+        return toAdminResponse(settings, anno, giorni);
     }
 
     @Transactional
@@ -58,6 +59,22 @@ public class AdventService {
         if (request.getForzaGiorno() != null) {
             int day = request.getForzaGiorno();
             settings.setForzaGiorno(day <= 0 ? null : day);
+        }
+        if (request.getTestAttivo() != null) {
+            settings.setTestAttivo(request.getTestAttivo());
+        }
+        if (request.getTestTitolo() != null) {
+            settings.setTestTitolo(blankToNull(request.getTestTitolo()));
+        }
+        if (request.getTestPremio() != null) {
+            settings.setTestPremio(blankToNull(request.getTestPremio()));
+        }
+        if (request.getTestDescrizione() != null) {
+            settings.setTestDescrizione(blankToNull(request.getTestDescrizione()));
+        }
+        if (settings.isTestAttivo()
+                && (settings.getTestPremio() == null || settings.getTestPremio().isBlank())) {
+            throw new BadRequestException("Per attivare il test inserisci il premio/offerta (testo libero)");
         }
         settingsRepository.save(settings);
         return getAdmin(null);
@@ -82,14 +99,15 @@ public class AdventService {
             day.setAttivo(request.getAttivo());
         }
         if (day.isAttivo() && (day.getSconto() == null || day.getSconto().isBlank())) {
-            throw new BadRequestException("Per attivare il giorno " + giorno + " inserisci lo sconto/premio");
+            throw new BadRequestException(
+                    "Per attivare il giorno " + giorno + " inserisci il premio/offerta (testo libero)");
         }
         return new AdventDayResponse(dayRepository.save(day));
     }
 
     /**
-     * Promo del giorno per il sito pubblico.
-     * Vuoto se calendario disabilitato, fuori periodo, giorno non attivo o senza sconto.
+     * Promo mostrata sul sito.
+     * Priorità: test indipendente (se attivo) → giorno forzato → giorno reale 1–23 dicembre.
      */
     @Transactional(readOnly = true)
     public Optional<AdventDayResponse> getTodayPromo() {
@@ -100,8 +118,14 @@ public class AdventService {
 
         LocalDate today = todayRome();
         int anno = today.getYear();
-        Integer giorno;
 
+        if (settings.isTestAttivo()
+                && settings.getTestPremio() != null
+                && !settings.getTestPremio().isBlank()) {
+            return Optional.of(AdventDayResponse.fromTest(settings, anno));
+        }
+
+        Integer giorno;
         if (settings.getForzaGiorno() != null
                 && settings.getForzaGiorno() >= FIRST_DAY
                 && settings.getForzaGiorno() <= LAST_DAY) {
@@ -114,23 +138,22 @@ public class AdventService {
             return Optional.empty();
         }
 
-        // Se la casella è vuota (niente sconto) o non attiva, il sito non mostra nulla.
         return dayRepository.findByAnnoAndGiorno(anno, giorno)
                 .filter(AdventService::isFilledAndActive)
                 .map(AdventDayResponse::new);
     }
 
-    /** Solo i giorni compilati (con sconto) e attivi vengono mostrati al cliente. */
+    /** Solo i giorni con premio/offerta compilato e attivi. */
     static boolean isFilledAndActive(AdventDay day) {
         if (day == null || !day.isAttivo()) return false;
-        String sconto = day.getSconto();
-        return sconto != null && !sconto.isBlank();
+        String premio = day.getSconto();
+        return premio != null && !premio.isBlank();
     }
 
     @Transactional
     public void ensureCurrentYear() {
         ensureDays(todayRome().getYear());
-        requireSettings();
+        ensureDefaultTest(requireSettings());
     }
 
     private void ensureDays(int anno) {
@@ -153,11 +176,45 @@ public class AdventService {
         }
     }
 
+    /** Prima volta: prepara un test di esempio già attivo, così si vede subito sul sito. */
+    private void ensureDefaultTest(AdventSettings settings) {
+        boolean changed = false;
+        if (settings.getTestPremio() == null || settings.getTestPremio().isBlank()) {
+            settings.setTestTitolo("Sorpresa di prova");
+            settings.setTestPremio("Alette a 2€");
+            settings.setTestDescrizione(
+                    "Questa è solo una prova del calendario Avvento. Mostra la card allo staff e poi disattiva il test dal back office.");
+            settings.setTestAttivo(true);
+            changed = true;
+        }
+        if (changed) {
+            settingsRepository.save(settings);
+        }
+    }
+
+    private AdventAdminResponse toAdminResponse(AdventSettings settings, int anno, List<AdventDayResponse> giorni) {
+        AdventAdminResponse r = new AdventAdminResponse();
+        r.setAbilitato(settings.isAbilitato());
+        r.setForzaGiorno(settings.getForzaGiorno());
+        r.setTestAttivo(settings.isTestAttivo());
+        r.setTestTitolo(settings.getTestTitolo());
+        r.setTestPremio(settings.getTestPremio());
+        r.setTestDescrizione(settings.getTestDescrizione());
+        r.setAnno(anno);
+        r.setGiorni(giorni);
+        return r;
+    }
+
     private AdventSettings requireSettings() {
         return settingsRepository.findById(1L).orElseGet(() -> {
             AdventSettings created = new AdventSettings();
             created.setId(1L);
             created.setAbilitato(true);
+            created.setTestAttivo(true);
+            created.setTestTitolo("Sorpresa di prova");
+            created.setTestPremio("Alette a 2€");
+            created.setTestDescrizione(
+                    "Questa è solo una prova del calendario Avvento. Mostra la card allo staff e poi disattiva il test dal back office.");
             return settingsRepository.save(created);
         });
     }

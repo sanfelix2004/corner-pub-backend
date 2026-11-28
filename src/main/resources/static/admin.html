@@ -1033,8 +1033,8 @@
         <div id="sectionAvvento" class="card-section hidden">
             <h4><i class="fas fa-gift"></i> Calendario Avvento</h4>
             <p class="text-muted mb-3">
-                Dal 1 al 23 dicembre sul sito compare una card animata: il cliente la apre e scopre lo sconto del giorno.
-                Compila le 23 caselle qui sotto. <strong>Se una casella è vuota (senza sconto) oppure non è attiva, sul sito non compare nulla</strong> per quel giorno.
+                Dal 1 al 23 dicembre sul sito compare una card animata. In ogni casella metti un <strong>premio a testo libero</strong>
+                (es. “Alette a 2€”, “Bibita gratis”, “Nuggets -20%”). Se la casella è vuota, sul sito non esce nulla.
             </p>
 
             <div class="form-card mb-4" id="adventSettingsCard">
@@ -1056,11 +1056,51 @@
                         <select class="form-control" id="adventForzaGiorno">
                             <option value="0">Disattivata (usa la data reale)</option>
                         </select>
-                        <small class="form-text text-muted">Utile per testare fuori dal 1–23 dicembre.</small>
+                        <small class="form-text text-muted">Solo per vedere un giorno del calendario 1–23.</small>
                     </div>
                     <div class="form-group col-md-3">
                         <button type="button" class="btn btn-primary btn-block" onclick="saveAdventSettings()">
                             <i class="fas fa-save"></i> Salva impostazioni
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-card mb-4 border-warning" id="adventTestCard" style="border-left: 4px solid #f0ad4e;">
+                <h5 class="mb-2"><i class="fas fa-vial"></i> Test indipendente</h5>
+                <p class="text-muted small mb-3">
+                    Si attiva/disattiva da solo, <strong>senza dipendere dal giorno di calendario</strong>.
+                    Se è acceso, sul sito esce questa card di prova (anche oggi). Spegnilo quando hai finito di testare.
+                </p>
+                <div class="form-row">
+                    <div class="form-group col-md-3">
+                        <div class="custom-control custom-switch mt-2">
+                            <input type="checkbox" class="custom-control-input" id="adventTestAttivo">
+                            <label class="custom-control-label" for="adventTestAttivo">
+                                Attiva test sul sito
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Titolo</label>
+                        <input type="text" class="form-control" id="adventTestTitolo" maxlength="120"
+                            placeholder="Es. Sorpresa di prova">
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label>Premio / offerta (testo libero)</label>
+                        <input type="text" class="form-control" id="adventTestPremio" maxlength="180"
+                            placeholder="Es. Alette a 2€ · Bibita gratis · Nuggets -20%">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-9">
+                        <label>Descrizione</label>
+                        <textarea class="form-control" id="adventTestDescrizione" rows="2" maxlength="1000"
+                            placeholder="Dettagli per il cliente"></textarea>
+                    </div>
+                    <div class="form-group col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-warning btn-block" onclick="saveAdventSettings()">
+                            <i class="fas fa-save"></i> Salva test
                         </button>
                     </div>
                 </div>
@@ -2519,9 +2559,10 @@
                             value="${escapeHtml(day.titolo || '')}" maxlength="120" placeholder="Es. Sorpresa del giorno">
                     </div>
                     <div class="form-group">
-                        <label>Sconto / premio</label>
+                        <label>Premio / offerta (testo libero)</label>
                         <input type="text" class="form-control form-control-sm" data-field="sconto"
-                            value="${escapeHtml(day.sconto || '')}" maxlength="120" placeholder="Es. 20% oppure Birra omaggio">
+                            value="${escapeHtml(day.sconto || '')}" maxlength="180"
+                            placeholder="Es. Alette a 2€ · Bibita gratis · Nuggets -20%">
                     </div>
                     <div class="form-group">
                         <label>Descrizione</label>
@@ -2541,6 +2582,17 @@
             }).join('');
         }
 
+        function fillAdventTestFields(data) {
+            const testAttivo = document.getElementById('adventTestAttivo');
+            if (testAttivo) testAttivo.checked = !!data.testAttivo;
+            const testTitolo = document.getElementById('adventTestTitolo');
+            if (testTitolo) testTitolo.value = data.testTitolo || '';
+            const testPremio = document.getElementById('adventTestPremio');
+            if (testPremio) testPremio.value = data.testPremio || '';
+            const testDesc = document.getElementById('adventTestDescrizione');
+            if (testDesc) testDesc.value = data.testDescrizione || '';
+        }
+
         async function loadAvvento() {
             const grid = document.getElementById('adventDaysGrid');
             if (!grid) return;
@@ -2558,6 +2610,7 @@
                 const ab = document.getElementById('adventAbilitato');
                 if (ab) ab.checked = !!data.abilitato;
                 fillAdventForzaOptions(data.forzaGiorno);
+                fillAdventTestFields(data);
                 renderAdventDays(adventState.giorni);
             } catch (err) {
                 console.error(err);
@@ -2568,24 +2621,44 @@
         async function saveAdventSettings() {
             const abilitato = !!document.getElementById('adventAbilitato')?.checked;
             const forzaRaw = Number(document.getElementById('adventForzaGiorno')?.value || 0);
+            const testAttivo = !!document.getElementById('adventTestAttivo')?.checked;
+            const testTitolo = document.getElementById('adventTestTitolo')?.value?.trim() || '';
+            const testPremio = document.getElementById('adventTestPremio')?.value?.trim() || '';
+            const testDescrizione = document.getElementById('adventTestDescrizione')?.value?.trim() || '';
+            if (testAttivo && !testPremio) {
+                alert('Per attivare il test inserisci il premio/offerta (testo libero)');
+                return;
+            }
             try {
                 const res = await fetch('/admin/advent/settings', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         abilitato,
-                        forzaGiorno: forzaRaw
+                        forzaGiorno: forzaRaw,
+                        testAttivo,
+                        testTitolo,
+                        testPremio,
+                        testDescrizione
                     })
                 });
                 if (!res.ok) {
-                    const t = await res.text().catch(() => '');
-                    throw new Error(t || ('HTTP ' + res.status));
+                    let msg = 'Errore nel salvataggio delle impostazioni';
+                    try {
+                        const body = await res.json();
+                        msg = body.error || body.message || msg;
+                    } catch (_) {}
+                    alert(msg);
+                    return;
                 }
                 const data = await res.json();
-                alert('Impostazioni Avvento salvate');
+                alert(data.testAttivo
+                    ? 'Salvato. Test ATTIVO: la card compare sul sito.'
+                    : 'Salvato. Test disattivato.');
                 fillAdventForzaOptions(data.forzaGiorno);
                 const ab = document.getElementById('adventAbilitato');
                 if (ab) ab.checked = !!data.abilitato;
+                fillAdventTestFields(data);
             } catch (err) {
                 console.error(err);
                 alert('Errore nel salvataggio delle impostazioni');
@@ -2598,14 +2671,14 @@
             const titolo = card.querySelector('[data-field="titolo"]')?.value?.trim() || '';
             const sconto = card.querySelector('[data-field="sconto"]')?.value?.trim() || '';
             const descrizione = card.querySelector('[data-field="descrizione"]')?.value?.trim() || '';
-            const attivo = !!card.querySelector('[data-field="attivo"]')?.checked;
+            let attivo = !!card.querySelector('[data-field="attivo"]')?.checked;
             if (!sconto) {
                 // Casella vuota: sul sito non esce nulla (anche se "Attivo" era spuntato).
                 const attivoCheck = card.querySelector('[data-field="attivo"]');
                 if (attivoCheck) attivoCheck.checked = false;
                 attivo = false;
             } else if (!attivo) {
-                // Con lo sconto compilato attiviamo la casella, così compare sul sito.
+                // Con il premio compilato attiviamo la casella, così compare sul sito.
                 const attivoCheck = card.querySelector('[data-field="attivo"]');
                 if (attivoCheck) attivoCheck.checked = true;
                 attivo = true;
