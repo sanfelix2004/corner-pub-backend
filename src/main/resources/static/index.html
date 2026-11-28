@@ -30,7 +30,7 @@
   <link rel="preload" href="fonts/playfair-display-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="images/hero-poster.jpg" as="image" fetchpriority="high" />
-  <link rel="stylesheet" href="css/corner.css?v=3" />
+  <link rel="stylesheet" href="css/corner.css?v=4" />
 
   <script>
     document.documentElement.classList.add('js');
@@ -681,6 +681,32 @@
     </div>
   </dialog>
 
+  <!-- Calendario Avvento: card sorpresa del giorno -->
+  <dialog class="advent-dialog" id="adventDialog" aria-labelledby="adventTitle">
+    <div class="advent-stage" id="adventStage">
+      <canvas class="advent-fx" id="adventFx" aria-hidden="true"></canvas>
+      <button type="button" class="advent-skip" id="adventSkip" aria-label="Chiudi">Chiudi</button>
+      <div class="advent-card" id="adventCard" role="button" tabindex="0" aria-label="Apri la sorpresa del giorno">
+        <div class="advent-card-inner" id="adventCardInner">
+          <div class="advent-face advent-face-front">
+            <p class="advent-kicker">Corner Pub · Natale</p>
+            <div class="advent-gift" aria-hidden="true">🎁</div>
+            <h2 id="adventTitle">Apri la sorpresa</h2>
+            <p class="advent-day-label" id="adventDayLabel">Giorno 1</p>
+            <p class="advent-hint">Tocca la card</p>
+          </div>
+          <div class="advent-face advent-face-back">
+            <p class="advent-kicker">Hai scoperto</p>
+            <p class="advent-prize" id="adventPrize"></p>
+            <h3 id="adventPrizeTitle"></h3>
+            <p class="advent-prize-desc" id="adventPrizeDesc"></p>
+            <button type="button" class="btn btn-gold advent-close-btn" id="adventCloseBtn">Fantastico!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Messaggi e conferme -->
   <dialog class="sheet alert-sheet" id="alertDialog" aria-labelledby="alertTitle">
     <div class="sheet-box">
@@ -698,7 +724,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/corner.js?v=3" defer></script>
+  <script src="js/corner.js?v=4" defer></script>
 </body>
 
 </html>

@@ -5,6 +5,8 @@
     menu: 'Menu',
     evidenza: 'In evidenza',
     promozioni: 'Promozioni',
+    avvento: 'Calendario Avvento',
+    speciali: 'Speciali',
     utenti: 'Utenti',
     eventi: 'Eventi',
     categorie: 'Categorie'
@@ -109,7 +111,7 @@
     try { history.replaceState(null, '', '#' + section); } catch (e) {}
     sessionStorage.setItem('bo.section', section);
     if (section === 'home') {
-      ['prenotazioni', 'menu', 'evidenza', 'promozioni', 'utenti', 'eventi', 'categorie'].forEach((s) => {
+      ['prenotazioni', 'menu', 'evidenza', 'promozioni', 'avvento', 'speciali', 'utenti', 'eventi', 'categorie'].forEach((s) => {
         const el = document.getElementById('section' + s.charAt(0).toUpperCase() + s.slice(1));
         if (el) el.classList.add('hidden');
       });

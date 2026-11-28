@@ -7,6 +7,7 @@ const API = {
   highlights: '/api/in_evidenza',
   promotions: '/api/promotions/attive',
   speciali: '/api/speciali/attivi',
+  advent: '/api/advent/oggi',
   events: '/api/events',
   reservations: '/api/reservations',
   bookingSettings: '/api/booking-settings',
@@ -16,6 +17,7 @@ const STORAGE = {
   booking: 'consent.booking',
   social: 'consent.social',
   eventsPopup: 'eventsPopupShown',
+  adventPrefix: 'advent.opened.',
 };
 
 const DEFAULT_PHOTO = 'images/placeholder.svg';
@@ -1034,6 +1036,225 @@ async function maybeShowEventsPopup() {
   if (events.length) openDialog($('#eventsDialog'));
 }
 
+/* ---------- Calendario Avvento ---------- */
+
+const adventEls = {
+  dialog: $('#adventDialog'),
+  card: $('#adventCard'),
+  inner: $('#adventCardInner'),
+  dayLabel: $('#adventDayLabel'),
+  title: $('#adventTitle'),
+  prize: $('#adventPrize'),
+  prizeTitle: $('#adventPrizeTitle'),
+  prizeDesc: $('#adventPrizeDesc'),
+  closeBtn: $('#adventCloseBtn'),
+  skip: $('#adventSkip'),
+  fx: $('#adventFx'),
+};
+
+let adventAudioCtx = null;
+let adventFxRaf = 0;
+let adventOpened = false;
+
+function adventStorageKey(promo) {
+  return `${STORAGE.adventPrefix}${promo.anno}-${String(promo.giorno).padStart(2, '0')}`;
+}
+
+function ensureAdventAudio() {
+  if (adventAudioCtx) return adventAudioCtx;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  adventAudioCtx = new Ctx();
+  return adventAudioCtx;
+}
+
+function playAdventTone(freq, start, duration, type = 'triangle', gain = 0.08) {
+  const ctx = ensureAdventAudio();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  amp.gain.setValueAtTime(0.0001, start);
+  amp.gain.exponentialRampToValueAtTime(gain, start + 0.02);
+  amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(amp);
+  amp.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+function playAdventAppearSound() {
+  const ctx = ensureAdventAudio();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  const t = ctx.currentTime;
+  playAdventTone(523.25, t, 0.18, 'sine', 0.05);
+  playAdventTone(659.25, t + 0.1, 0.2, 'sine', 0.05);
+  playAdventTone(783.99, t + 0.2, 0.28, 'triangle', 0.06);
+}
+
+function playAdventRevealSound() {
+  const ctx = ensureAdventAudio();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  const t = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    playAdventTone(freq, t + i * 0.07, 0.35, i % 2 ? 'triangle' : 'sine', 0.07);
+  });
+  // Scintillio acuto
+  playAdventTone(2093, t + 0.35, 0.5, 'sine', 0.035);
+}
+
+function spawnAdventConfetti(burst = false) {
+  const canvas = adventEls.fx;
+  if (!canvas || reduceMotion.matches) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const colors = ['#f0c75e', '#c0392b', '#fff7e8', '#2ecc71', '#e74c3c', '#ffffff'];
+  const particles = [];
+  const count = burst ? 70 : 28;
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: canvas.clientWidth * (0.35 + Math.random() * 0.3),
+      y: canvas.clientHeight * (burst ? 0.45 : 0.2),
+      vx: (Math.random() - 0.5) * (burst ? 10 : 3),
+      vy: (Math.random() * -6) - (burst ? 4 : 1),
+      g: 0.14 + Math.random() * 0.08,
+      size: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.25,
+      color: colors[i % colors.length],
+      life: 1,
+    });
+  }
+
+  cancelAnimationFrame(adventFxRaf);
+  const tick = () => {
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    let alive = false;
+    particles.forEach(p => {
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life -= 0.012;
+      if (p.life <= 0) return;
+      alive = true;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      ctx.restore();
+    });
+    if (alive) adventFxRaf = requestAnimationFrame(tick);
+  };
+  adventFxRaf = requestAnimationFrame(tick);
+}
+
+function fillAdventPromo(promo) {
+  if (adventEls.dayLabel) adventEls.dayLabel.textContent = `Giorno ${promo.giorno} dicembre`;
+  if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri la sorpresa';
+  if (adventEls.prize) adventEls.prize.textContent = promo.sconto || '';
+  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Promo del giorno';
+  if (adventEls.prizeDesc) {
+    adventEls.prizeDesc.textContent = promo.descrizione || 'Mostra questa sorpresa allo staff del Corner.';
+  }
+}
+
+function closeAdventDialog() {
+  const dialog = adventEls.dialog;
+  if (!dialog || !dialog.open) {
+    maybeShowEventsPopup();
+    return;
+  }
+  cancelAnimationFrame(adventFxRaf);
+  if (typeof dialog.close === 'function') dialog.close();
+  else dialog.removeAttribute('open');
+  maybeShowEventsPopup();
+}
+
+function flipAdventCard(promo) {
+  if (adventOpened || !adventEls.card) return;
+  adventOpened = true;
+  store.set(adventStorageKey(promo), '1');
+  adventEls.card.classList.add('is-shake');
+  playAdventRevealSound();
+  setTimeout(() => {
+    adventEls.card.classList.remove('is-shake');
+    adventEls.card.classList.add('is-flipped');
+    adventEls.card.setAttribute('aria-label', 'Sorpresa rivelata');
+    spawnAdventConfetti(true);
+  }, reduceMotion.matches ? 0 : 280);
+}
+
+function openAdventDialog(promo) {
+  const dialog = adventEls.dialog;
+  if (!dialog || !adventEls.card) return;
+  adventOpened = false;
+  adventEls.card.classList.remove('is-flipped', 'is-shake');
+  fillAdventPromo(promo);
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else {
+    dialog.classList.add('no-modal');
+    dialog.setAttribute('open', '');
+  }
+  playAdventAppearSound();
+  spawnAdventConfetti(false);
+
+  const onActivate = () => flipAdventCard(promo);
+  adventEls.card.onclick = onActivate;
+  adventEls.card.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate();
+    }
+  };
+  adventEls.closeBtn.onclick = () => closeAdventDialog();
+  adventEls.skip.onclick = () => {
+    store.set(adventStorageKey(promo), '1');
+    closeAdventDialog();
+  };
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    store.set(adventStorageKey(promo), '1');
+    closeAdventDialog();
+  }, { once: true });
+}
+
+async function maybeShowAdvent() {
+  const deepLink = hashTarget().id;
+  if (deepLink && deepLink !== 'top') return false;
+  if (store.get(STORAGE.booking) === null) return false;
+  if ($('dialog[open]')) return false;
+  if (!adventEls.dialog) return false;
+
+  try {
+    const res = await fetch(API.advent, { headers: { Accept: 'application/json' } });
+    if (res.status === 204 || !res.ok) return false;
+    const promo = await res.json();
+    if (!promo || !promo.sconto) return false;
+    if (store.get(adventStorageKey(promo)) === '1') return false;
+    openAdventDialog(promo);
+    return true;
+  } catch (err) {
+    console.warn('Avvento non disponibile', err);
+    return false;
+  }
+}
+
 function initEvents() {
   const onTileClick = event => {
     const tile = event.target.closest('.event-tile');
@@ -1460,7 +1681,8 @@ async function saveConsent() {
   syncPrivacyChecks();
   await closeDialog(consentEls.dialog);
   toast('Preferenze salvate');
-  maybeShowEventsPopup();
+  const shown = await maybeShowAdvent();
+  if (!shown) maybeShowEventsPopup();
 }
 
 function initConsent() {
@@ -1685,7 +1907,10 @@ function init() {
   loadGate();
   loadEvents();
   initConsent();
-  maybeShowEventsPopup();
+  // Prima la card Avvento (1–23 dicembre), poi il popup eventi.
+  maybeShowAdvent().then(shown => {
+    if (!shown) maybeShowEventsPopup();
+  });
 }
 
 init();
