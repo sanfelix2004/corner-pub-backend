@@ -1116,9 +1116,9 @@ function spawnAdventConfetti(burst = false) {
   };
   resize();
 
-  const colors = ['#f0c75e', '#c0392b', '#fff7e8', '#2ecc71', '#e74c3c', '#ffffff'];
+  const colors = ['#f0c75e', '#c0392b', '#ffffff', '#1f6b3f', '#ff5a5a', '#ffe8a8', '#4ade80'];
   const particles = [];
-  const count = burst ? 70 : 28;
+  const count = burst ? 90 : 36;
   for (let i = 0; i < count; i++) {
     particles.push({
       x: canvas.clientWidth * (0.35 + Math.random() * 0.3),
@@ -1162,14 +1162,14 @@ function spawnAdventConfetti(burst = false) {
 function fillAdventPromo(promo) {
   if (adventEls.dayLabel) {
     adventEls.dayLabel.textContent = promo.test
-      ? 'Modalità test'
-      : `Giorno ${promo.giorno} dicembre`;
+      ? '🎄 Anteprima natalizia'
+      : `🎄 Giorno ${promo.giorno} di Natale`;
   }
-  if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri la sorpresa';
+  if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri il regalo';
   if (adventEls.prize) adventEls.prize.textContent = promo.sconto || '';
-  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Sorpresa del giorno';
+  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Regalo del giorno';
   if (adventEls.prizeDesc) {
-    adventEls.prizeDesc.textContent = promo.descrizione || 'Mostra questa sorpresa allo staff del Corner.';
+    adventEls.prizeDesc.textContent = promo.descrizione || 'Mostra questo regalo allo staff del Corner. Buon Natale!';
   }
 }
 
