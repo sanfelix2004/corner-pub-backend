@@ -52,6 +52,7 @@ public class SecurityConfig {
                                                                 "/api/reservations", "/api/reservations/**",
                                                                 "/api/events", "/api/events/**",
                                                                 "/api/speciali", "/api/speciali/**",
+                                                                "/api/advent", "/api/advent/**",
                                                                 "/api/run-club", "/api/run-club/**",
                                                                 "/api/booking-settings", "/api/booking-settings/**",
                                                                 "/api/users", "/api/users/**")
