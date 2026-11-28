@@ -26,8 +26,8 @@ public class AdventDay {
     @Column(length = 1000)
     private String descrizione;
 
-    /** Testo dello sconto/premio (es. "20%", "Birra in omaggio"). */
-    @Column(length = 120)
+    /** Premio/offerta a testo libero (es. "Alette a 2€", "Bibita gratis", "Nuggets -20%"). */
+    @Column(length = 180)
     private String sconto;
 
     @Column(nullable = false)

@@ -10,7 +10,7 @@ public class AdventDayRequest {
     @Size(max = 1000)
     private String descrizione;
 
-    @Size(max = 120)
+    @Size(max = 180)
     private String sconto;
 
     private Boolean attivo;
