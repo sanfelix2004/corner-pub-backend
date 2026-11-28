@@ -3,11 +3,18 @@ package com.corner.pub.dto.response;
 import com.corner.pub.model.AdventDay;
 import com.corner.pub.model.AdventSettings;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 public class AdventDayResponse {
+
+    private static final ZoneId ROME = ZoneId.of("Europe/Rome");
 
     private Long id;
     private int anno;
     private int giorno;
+    /** Data mostrata sul sito (ISO yyyy-MM-dd). */
+    private LocalDate data;
     private String titolo;
     private String descrizione;
     /** Premio/offerta a testo libero (campo storico "sconto"). */
@@ -23,6 +30,7 @@ public class AdventDayResponse {
         this.id = day.getId();
         this.anno = day.getAnno();
         this.giorno = day.getGiorno();
+        this.data = LocalDate.of(day.getAnno(), 12, day.getGiorno());
         this.titolo = day.getTitolo();
         this.descrizione = day.getDescrizione();
         this.sconto = day.getSconto();
@@ -31,10 +39,12 @@ public class AdventDayResponse {
     }
 
     public static AdventDayResponse fromTest(AdventSettings settings, int anno) {
+        LocalDate today = LocalDate.now(ROME);
         AdventDayResponse r = new AdventDayResponse();
         r.id = null;
         r.anno = anno;
         r.giorno = 0;
+        r.data = today;
         r.titolo = settings.getTestTitolo();
         r.descrizione = settings.getTestDescrizione();
         r.sconto = settings.getTestPremio();
@@ -65,6 +75,14 @@ public class AdventDayResponse {
 
     public void setGiorno(int giorno) {
         this.giorno = giorno;
+    }
+
+    public LocalDate getData() {
+        return data;
+    }
+
+    public void setData(LocalDate data) {
+        this.data = data;
     }
 
     public String getTitolo() {

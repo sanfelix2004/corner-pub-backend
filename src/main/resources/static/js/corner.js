@@ -1042,6 +1042,7 @@ const adventEls = {
   card: $('#adventCard'),
   inner: $('#adventCardInner'),
   dayLabel: $('#adventDayLabel'),
+  dateLabel: $('#adventDateLabel'),
   title: $('#adventTitle'),
   prize: $('#adventPrize'),
   prizeTitle: $('#adventPrizeTitle'),
@@ -1159,11 +1160,38 @@ function spawnAdventConfetti(burst = false) {
   adventFxRaf = requestAnimationFrame(tick);
 }
 
+function formatAdventDate(value) {
+  const raw = String(value ?? '').trim();
+  let date = null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (match) {
+    date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  } else if (raw) {
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) date = parsed;
+  }
+  if (!date || Number.isNaN(date.getTime())) {
+    // Fallback: oggi in Europe/Rome
+    date = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
+  }
+  return date.toLocaleDateString('it-IT', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 function fillAdventPromo(promo) {
+  const dateText = formatAdventDate(promo.data);
   if (adventEls.dayLabel) {
     adventEls.dayLabel.textContent = promo.test
       ? '🎄 Anteprima natalizia'
       : `🎄 Giorno ${promo.giorno} di Natale`;
+  }
+  if (adventEls.dateLabel) {
+    adventEls.dateLabel.textContent = dateText;
+    adventEls.dateLabel.hidden = !dateText;
   }
   if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri il regalo';
   if (adventEls.prize) adventEls.prize.textContent = promo.sconto || '';
