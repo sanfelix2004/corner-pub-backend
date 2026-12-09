@@ -8,6 +8,7 @@ public class RunnerAuthRequest {
     private String surname;
     private String phone;
     private String credential;
+    private Boolean privacyAccepted;
 
     public String getEmail() {
         return email;
@@ -55,5 +56,13 @@ public class RunnerAuthRequest {
 
     public void setCredential(String credential) {
         this.credential = credential;
+    }
+
+    public Boolean getPrivacyAccepted() {
+        return privacyAccepted;
+    }
+
+    public void setPrivacyAccepted(Boolean privacyAccepted) {
+        this.privacyAccepted = privacyAccepted;
     }
 }
