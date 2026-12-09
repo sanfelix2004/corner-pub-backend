@@ -80,17 +80,21 @@
     return root;
   }
 
+  function setFormEnabled(form, enabled) {
+    form.classList.toggle("hidden", !enabled);
+    form.hidden = !enabled;
+    form.querySelectorAll("input, button").forEach((el) => {
+      el.disabled = !enabled;
+    });
+  }
+
   function setMode(mode) {
     const login = mode !== "register";
     document.querySelectorAll("#authOverlay .auth-tab").forEach((tab) => {
       tab.classList.toggle("active", tab.dataset.mode === (login ? "login" : "register"));
     });
-    const loginForm = document.getElementById("panelLoginForm");
-    const registerForm = document.getElementById("panelRegisterForm");
-    loginForm.classList.toggle("hidden", !login);
-    registerForm.classList.toggle("hidden", login);
-    loginForm.hidden = !login;
-    registerForm.hidden = login;
+    setFormEnabled(document.getElementById("panelLoginForm"), login);
+    setFormEnabled(document.getElementById("panelRegisterForm"), !login);
     document.getElementById("authTitle").textContent = login ? "Login · Accedi" : "Registrati";
     const label = document.getElementById("panelGoogleLabel");
     if (label) label.textContent = login ? "Accedi con Google" : "Registrati con Google";

@@ -157,6 +157,14 @@ button, input, textarea, select { font: inherit; }
   color: white;
 }
 
+.hidden,
+.auth-panel .simple-form.hidden,
+.auth-panel .simple-form[hidden],
+.auth-panel .google-box.hidden,
+.auth-panel .google-box[hidden] {
+  display: none !important;
+}
+
 .auth-panel .simple-form {
   display: grid;
   gap: 4px;
