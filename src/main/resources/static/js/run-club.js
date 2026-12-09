@@ -257,14 +257,29 @@ async function loadEvents() {
 
 function syncAuthUi() {
   const loggedIn = Boolean(state.account);
+  document.querySelectorAll("[data-open-auth]").forEach((el) => {
+    el.hidden = loggedIn;
+  });
+  document.querySelectorAll("[data-auth-guest]").forEach((el) => {
+    el.hidden = loggedIn;
+  });
+  document.querySelectorAll("[data-auth-user]").forEach((el) => {
+    el.hidden = !loggedIn;
+  });
   const navLogin = document.getElementById("navLoginBtn");
   const navArea = document.getElementById("navAreaBtn");
   const heroLogin = document.getElementById("heroLoginBtn");
   const heroArea = document.getElementById("heroAreaBtn");
+  const footerLogin = document.getElementById("footerLoginBtn");
+  const passRegister = document.getElementById("passRegister");
   if (navLogin) navLogin.hidden = loggedIn;
   if (navArea) navArea.hidden = !loggedIn;
   if (heroLogin) heroLogin.hidden = loggedIn;
   if (heroArea) heroArea.hidden = !loggedIn;
+  if (footerLogin) footerLogin.hidden = loggedIn;
+  const footerArea = document.getElementById("footerAreaBtn");
+  if (footerArea) footerArea.hidden = !loggedIn;
+  if (passRegister) passRegister.hidden = loggedIn;
   applyAccountToForm();
 }
 

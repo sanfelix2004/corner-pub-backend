@@ -14,6 +14,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -181,6 +183,22 @@ button, input, textarea, select { font: inherit; }
   margin: 4px 0 0;
   padding: 0;
   border: 0;
+}
+
+.auth-panel .google-box.google-blocked {
+  position: relative;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.auth-panel .google-box.google-blocked::after {
+  content: "Spunta privacy e regolamento per continuare con Google";
+  display: block;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #8d1d2a;
+  pointer-events: none;
 }
 
 .auth-panel .google-box .meta {
