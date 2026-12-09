@@ -103,6 +103,24 @@ public class AdminRunClubController {
         }
     }
 
+    @PostMapping(value = "/events/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> setCover(@PathVariable Long id, @RequestParam("cover") MultipartFile cover) {
+        try {
+            return ResponseEntity.ok(runClubService.setCover(id, cover));
+        } catch (CornerPubException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/events/{id}/cover")
+    public ResponseEntity<?> clearCover(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(runClubService.clearCover(id));
+        } catch (CornerPubException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @PostMapping("/events/{id}/annulla")
     public ResponseEntity<?> cancel(@PathVariable Long id) {
         try {

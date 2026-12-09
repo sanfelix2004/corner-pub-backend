@@ -14,6 +14,7 @@ import com.corner.pub.repository.EventRepository;
 import com.corner.pub.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -173,6 +174,21 @@ public class RunClubService {
         Event event = requireRun(id);
         event.setAnnullata(annullata);
         return map(eventRepository.save(event));
+    }
+
+    @Transactional
+    public EventResponse setCover(Long id, MultipartFile cover) {
+        requireRun(id);
+        if (cover == null || cover.isEmpty()) {
+            throw new CornerPubException("Carica una foto di copertina.");
+        }
+        return eventService.replacePoster(id, cover);
+    }
+
+    @Transactional
+    public EventResponse clearCover(Long id) {
+        requireRun(id);
+        return eventService.deletePoster(id);
     }
 
     @Transactional

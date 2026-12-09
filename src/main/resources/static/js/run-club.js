@@ -56,15 +56,21 @@ function renderEvents() {
     const quota = Number(event.quotaEuro || 0);
     const quotaLabel = quota > 0 ? quota + " € al ritrovo" : "Gratis";
     const bits = [fmt(event.data), event.luogo, event.distanza, event.ritmo, quotaLabel].filter(Boolean);
+    const cover = event.posterUrl
+      ? `<img class="event-cover" src="${esc(event.posterUrl)}" alt="" loading="lazy" />`
+      : `<div class="event-cover placeholder" aria-hidden="true"><img src="images/corner-run-club-logo.jpg?v=2" alt="" /></div>`;
     return `<article class="event-card">
-      <div>
-        <h3>${esc(event.titolo)}</h3>
-        <p class="meta">${esc(bits.join(" · "))}</p>
-        ${event.descrizione ? `<p>${esc(event.descrizione)}</p>` : ""}
-        <span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : esc(left + " posti liberi")}</span>
-      </div>
-      <div class="row-actions">
-        <button class="btn" type="button" data-join="${event.id}" ${full ? "disabled" : ""}>${full ? "Posti esauriti" : "Prenotati"}</button>
+      ${cover}
+      <div class="event-body">
+        <div>
+          <h3>${esc(event.titolo)}</h3>
+          <p class="meta">${esc(bits.join(" · "))}</p>
+          ${event.descrizione ? `<p>${esc(event.descrizione)}</p>` : ""}
+          <span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : esc(left + " posti liberi")}</span>
+        </div>
+        <div class="row-actions">
+          <button class="btn" type="button" data-join="${event.id}" ${full ? "disabled" : ""}>${full ? "Posti esauriti" : "Prenotati"}</button>
+        </div>
       </div>
     </article>`;
   }).join("");
