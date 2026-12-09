@@ -68,6 +68,22 @@ function openTab(name) {
   if (tab) tab.click();
 }
 
+const coverInput = document.getElementById("cover");
+const coverPreviewWrap = document.getElementById("coverPreviewWrap");
+const coverPreview = document.getElementById("coverPreview");
+const coverHint = document.getElementById("coverHint");
+let removeCover = false;
+
+function syncCoverPreview(url) {
+  if (url) {
+    coverPreview.src = url;
+    coverPreviewWrap.classList.remove("hidden");
+  } else {
+    coverPreview.removeAttribute("src");
+    coverPreviewWrap.classList.add("hidden");
+  }
+}
+
 function renderEvents() {
   if (!events.length) {
     eventsEl.innerHTML = "<p>Nessuna uscita. Creane una a sinistra.</p>";
@@ -75,10 +91,15 @@ function renderEvents() {
   }
   eventsEl.innerHTML = events.map((event) => {
     const left = event.postiDisponibili == null ? "?" : event.postiDisponibili;
+    const cover = event.posterUrl
+      ? `<img class="event-thumb" src="${esc(event.posterUrl)}" alt="" />`
+      : `<div class="event-thumb empty" aria-hidden="true"></div>`;
     return `<article class="event">
+      <div class="event-head">${cover}<div>
       <strong>${esc(event.titolo)}</strong>
       <p>${esc(fmt(event.data))} · ${esc(event.luogo || "")}<br>${esc(event.distanza || "")}${event.ritmo ? " · " + esc(event.ritmo) : ""} · ${esc(moneyLabel(event))} · ${esc(event.postiOccupati || 0)}/${esc(event.postiTotali || "∞")} · liberi ${esc(left)}</p>
       <span class="badge">${event.annullata ? "Annullata" : "Aperta"}</span>
+      </div></div>
       <div>
         <button class="btn small" type="button" data-open="${event.id}">Iscritti</button>
         <button class="btn small secondary" type="button" data-edit="${event.id}">Modifica</button>
@@ -99,6 +120,12 @@ function fillForm(event) {
   form.distanza.value = event ? (event.distanza || "") : "";
   form.ritmo.value = event ? (event.ritmo || "") : "";
   form.quotaEuro.value = event ? (event.quotaEuro == null ? 0 : event.quotaEuro) : 5;
+  coverInput.value = "";
+  removeCover = false;
+  syncCoverPreview(event && event.posterUrl ? event.posterUrl : null);
+  coverHint.textContent = event && event.posterUrl
+    ? "Hai già una copertina. Caricane un'altra per sostituirla, o toglila."
+    : "Opzionale. Comparirà sulla card dell'uscita nel sito.";
   document.getElementById("saveEvent").textContent = event ? "Salva" : "Pubblica";
   document.getElementById("formHeading").textContent = event ? "Modifica uscita" : "Nuova uscita";
 }
@@ -222,16 +249,38 @@ attendeeEvent.addEventListener("change", async () => {
   if (id) await loadAttendees(id);
 });
 
+coverInput.addEventListener("change", () => {
+  const file = coverInput.files && coverInput.files[0];
+  removeCover = false;
+  if (!file) return;
+  syncCoverPreview(URL.createObjectURL(file));
+});
+
+document.getElementById("clearCover").addEventListener("click", () => {
+  coverInput.value = "";
+  removeCover = Boolean(form.dataset.id);
+  syncCoverPreview(null);
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   formStatus.textContent = "Salvataggio…";
   formStatus.className = "status";
   try {
     const id = form.dataset.id;
-    await api(id ? "/admin/run-club/events/" + id : "/admin/run-club/events", {
+    const saved = await api(id ? "/admin/run-club/events/" + id : "/admin/run-club/events", {
       method: id ? "PUT" : "POST",
       body: JSON.stringify(payloadFromForm())
     });
+    const eventId = (saved && saved.id) || id;
+    const file = coverInput.files && coverInput.files[0];
+    if (file && eventId) {
+      const data = new FormData();
+      data.append("cover", file);
+      await sendForm("/admin/run-club/events/" + eventId + "/cover", "POST", data);
+    } else if (removeCover && eventId) {
+      await api("/admin/run-club/events/" + eventId + "/cover", { method: "DELETE" });
+    }
     formStatus.textContent = id ? "Uscita aggiornata." : "Uscita pubblicata.";
     formStatus.className = "status ok";
     fillForm(null);
