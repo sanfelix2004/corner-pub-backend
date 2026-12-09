@@ -187,6 +187,7 @@ restart_app() {
     -e MAIL_PASSWORD="${MAIL_PASSWORD:-}" \
     -e MAIL_FROM="${MAIL_FROM:-}" \
     -e MAIL_TO_ADMIN="${MAIL_TO_ADMIN:-}" \
+    -e GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}" \
     -v corner_uploads:/app/uploads \
     corner_app:latest >/dev/null
 
