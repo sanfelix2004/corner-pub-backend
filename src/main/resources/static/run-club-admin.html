@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club-admin.css?v=6" />
+  <link rel="stylesheet" href="css/run-club-admin.css?v=7" />
 </head>
 <body>
   <header class="top">
@@ -103,7 +103,11 @@
           <button class="btn secondary" id="stopScan" type="button">Stop camera</button>
         </div>
       </form>
-      <video id="scanVideo" class="hidden scan-video" playsinline muted></video>
+      <div id="scanBox" class="scan-box hidden">
+        <video id="scanVideo" class="scan-video" playsinline muted autoplay></video>
+        <canvas id="scanCanvas" class="hidden" aria-hidden="true"></canvas>
+        <p class="hint">Inquadra il QR del pass. Se la camera non parte, digita il codice CRC.</p>
+      </div>
       <p id="checkinStatus" class="status" role="status"></p>
     </section>
 
@@ -215,6 +219,7 @@
     </form>
   </dialog>
 
-  <script src="js/run-club-admin.js?v=6"></script>
+  <script src="js/vendor/jsQR.js"></script>
+  <script src="js/run-club-admin.js?v=7"></script>
 </body>
 </html>
