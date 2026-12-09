@@ -66,17 +66,25 @@ function showAuth() {
   if (nav) nav.hidden = false;
 }
 
+function splitFullName(value) {
+  const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return { name: "", surname: "" };
+  if (parts.length === 1) return { name: parts[0], surname: parts[0] };
+  return { name: parts[0], surname: parts.slice(1).join(" ") };
+}
+
 function showHome() {
   authPanel.hidden = true;
   homePanel.hidden = false;
   logoutBtn.hidden = false;
   const nav = document.getElementById("navAreaLink");
   if (nav) nav.hidden = true;
-  document.getElementById("helloName").textContent = (account.name || "") + " " + (account.surname || "");
+  const fullName = ((account.name || "") + " " + (account.surname || "")).trim();
+  document.getElementById("helloName").textContent = fullName || "Runner";
   document.getElementById("helloEmail").textContent = account.email || "";
-  document.getElementById("profName").value = account.name || "";
-  document.getElementById("profSurname").value = account.surname || "";
+  document.getElementById("profFullName").value = fullName;
   document.getElementById("profPhone").value = account.phone || "";
+  document.getElementById("profEmail").value = account.email || "";
   document.getElementById("profPassword").value = "";
 }
 
@@ -181,12 +189,18 @@ registerForm.addEventListener("submit", async (event) => {
   const status = document.getElementById("regStatus");
   status.textContent = "Creazione account…";
   status.className = "status";
+  const names = splitFullName(document.getElementById("regFullName").value);
+  if (!names.name || !names.surname) {
+    status.textContent = "Inserisci nome e cognome.";
+    status.className = "status error";
+    return;
+  }
   try {
     const body = await api("/api/run-club/auth/register", {
       method: "POST",
       body: JSON.stringify({
-        name: document.getElementById("regName").value.trim(),
-        surname: document.getElementById("regSurname").value.trim(),
+        name: names.name,
+        surname: names.surname,
         email: document.getElementById("regEmail").value.trim(),
         phone: document.getElementById("regPhone").value.trim(),
         password: document.getElementById("regPassword").value
@@ -204,12 +218,18 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
   const status = document.getElementById("profStatus");
   status.textContent = "Salvataggio…";
   status.className = "status";
+  const names = splitFullName(document.getElementById("profFullName").value);
+  if (!names.name || !names.surname) {
+    status.textContent = "Inserisci nome e cognome.";
+    status.className = "status error";
+    return;
+  }
   try {
     account = await api("/api/run-club/me", {
       method: "PUT",
       body: JSON.stringify({
-        name: document.getElementById("profName").value.trim(),
-        surname: document.getElementById("profSurname").value.trim(),
+        name: names.name,
+        surname: names.surname,
         phone: document.getElementById("profPhone").value.trim(),
         password: document.getElementById("profPassword").value
       })

@@ -27,6 +27,26 @@
   gap: 18px;
 }
 
+.simple-form {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+}
+
+.simple-form label {
+  margin-top: 12px;
+}
+
+.simple-form .btn {
+  margin-top: 16px;
+  width: fit-content;
+}
+
+.simple-form input[readonly] {
+  background: rgba(76, 16, 25, 0.05);
+  color: #5a463f;
+}
+
 .auth-tabs {
   display: flex;
   gap: 8px;

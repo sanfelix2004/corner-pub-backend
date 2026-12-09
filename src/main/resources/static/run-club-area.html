@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/run-club.css?v=7" />
-  <link rel="stylesheet" href="css/run-club-area.css?v=2" />
+  <link rel="stylesheet" href="css/run-club-area.css?v=3" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="area-body">
@@ -33,46 +33,26 @@
         <button type="button" class="auth-tab" data-mode="register">Registrati</button>
       </div>
 
-      <form id="loginForm" class="form-grid">
-        <div class="span-2">
-          <label for="loginEmail">Email</label>
-          <input id="loginEmail" type="email" required autocomplete="email" />
-        </div>
-        <div class="span-2">
-          <label for="loginPassword">Password</label>
-          <input id="loginPassword" type="password" required autocomplete="current-password" minlength="8" />
-        </div>
-        <div class="span-2">
-          <p id="loginStatus" class="status" role="status"></p>
-          <button class="btn" type="submit">Entra</button>
-        </div>
+      <form id="loginForm" class="simple-form">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" required autocomplete="email" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" minlength="8" />
+        <p id="loginStatus" class="status" role="status"></p>
+        <button class="btn" type="submit">Entra</button>
       </form>
 
-      <form id="registerForm" class="form-grid" hidden>
-        <div>
-          <label for="regName">Nome</label>
-          <input id="regName" required maxlength="80" autocomplete="given-name" />
-        </div>
-        <div>
-          <label for="regSurname">Cognome</label>
-          <input id="regSurname" required maxlength="80" autocomplete="family-name" />
-        </div>
-        <div class="span-2">
-          <label for="regEmail">Email</label>
-          <input id="regEmail" type="email" required maxlength="180" autocomplete="email" />
-        </div>
-        <div>
-          <label for="regPhone">Telefono</label>
-          <input id="regPhone" required inputmode="numeric" autocomplete="tel" />
-        </div>
-        <div>
-          <label for="regPassword">Password (min. 8)</label>
-          <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" />
-        </div>
-        <div class="span-2">
-          <p id="regStatus" class="status" role="status"></p>
-          <button class="btn" type="submit">Registrati</button>
-        </div>
+      <form id="registerForm" class="simple-form" hidden>
+        <label for="regFullName">Nome e cognome</label>
+        <input id="regFullName" required maxlength="160" autocomplete="name" placeholder="Mario Rossi" />
+        <label for="regPhone">Numero di telefono</label>
+        <input id="regPhone" required inputmode="numeric" autocomplete="tel" placeholder="3331234567" />
+        <label for="regEmail">Email</label>
+        <input id="regEmail" type="email" required maxlength="180" autocomplete="email" />
+        <label for="regPassword">Password</label>
+        <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" />
+        <p id="regStatus" class="status" role="status"></p>
+        <button class="btn" type="submit">Registrati</button>
       </form>
 
       <div id="googleBox" class="google-box" hidden>
@@ -86,27 +66,17 @@
         <p class="kicker">Ciao</p>
         <h1 id="helloName">Runner</h1>
         <p class="meta" id="helloEmail"></p>
-        <form id="profileForm" class="form-grid">
-          <div>
-            <label for="profName">Nome</label>
-            <input id="profName" required />
-          </div>
-          <div>
-            <label for="profSurname">Cognome</label>
-            <input id="profSurname" required />
-          </div>
-          <div>
-            <label for="profPhone">Telefono</label>
-            <input id="profPhone" required inputmode="numeric" />
-          </div>
-          <div>
-            <label for="profPassword">Nuova password (facoltativa)</label>
-            <input id="profPassword" type="password" minlength="8" autocomplete="new-password" />
-          </div>
-          <div class="span-2">
-            <p id="profStatus" class="status" role="status"></p>
-            <button class="btn secondary" type="submit">Salva profilo</button>
-          </div>
+        <form id="profileForm" class="simple-form">
+          <label for="profFullName">Nome e cognome</label>
+          <input id="profFullName" required maxlength="160" autocomplete="name" />
+          <label for="profPhone">Numero di telefono</label>
+          <input id="profPhone" required inputmode="numeric" autocomplete="tel" />
+          <label for="profEmail">Email</label>
+          <input id="profEmail" type="email" readonly />
+          <label for="profPassword">Nuova password (facoltativa)</label>
+          <input id="profPassword" type="password" minlength="8" autocomplete="new-password" />
+          <p id="profStatus" class="status" role="status"></p>
+          <button class="btn secondary" type="submit">Salva profilo</button>
         </form>
       </div>
 
@@ -118,6 +88,6 @@
     </section>
   </main>
 
-  <script src="js/run-club-area.js?v=2"></script>
+  <script src="js/run-club-area.js?v=3"></script>
 </body>
 </html>
