@@ -93,6 +93,13 @@ function showPass(pass) {
   document.getElementById("passWhen").textContent = pass.when || "";
   document.getElementById("passCode").textContent = pass.ticketCode;
   document.getElementById("passPdf").href = "/api/run-club/tickets/" + encodeURIComponent(pass.ticketCode) + "/pdf";
+  const areaLink = document.getElementById("passArea");
+  if (areaLink) {
+    areaLink.hidden = false;
+    areaLink.textContent = pass.hasAccount
+      ? "Apri la tua area personale"
+      : "Crea l'area personale per lo storico";
+  }
   form.hidden = true;
   passPanel.hidden = false;
   formPanel.hidden = false;
@@ -110,6 +117,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(form);
   const phone = String(data.get("phone") || "").replace(/\D/g, "");
+  const password = String(data.get("password") || "");
   const payload = {
     name: String(data.get("name") || "").trim(),
     surname: String(data.get("surname") || "").trim(),
@@ -117,6 +125,7 @@ form.addEventListener("submit", async (event) => {
     email: String(data.get("email") || "").trim(),
     paceCategory: String(data.get("paceCategory") || ""),
     note: String(data.get("note") || "").trim(),
+    password: password.length >= 8 ? password : undefined,
     partecipanti: 1,
     privacyAccepted: form.privacy.checked,
     rulesAccepted: form.rules.checked,
@@ -141,6 +150,9 @@ form.addEventListener("submit", async (event) => {
     const body = await readBody(res);
     if (!res.ok) throw new Error(body.error || "Iscrizione non riuscita");
     const selected = eventById(form.dataset.eventId);
+    if (body.accountToken) {
+      localStorage.setItem("crc_runner_token", body.accountToken);
+    }
     showPass({
       ticketCode: body.ticketCode,
       name: payload.name,
@@ -148,7 +160,8 @@ form.addEventListener("submit", async (event) => {
       eventId: Number(form.dataset.eventId),
       eventTitle: selected ? selected.titolo : "",
       when: selected ? fmt(selected.data) : "",
-      phone
+      phone,
+      hasAccount: Boolean(body.accountToken)
     });
     form.reset();
     loadEvents();

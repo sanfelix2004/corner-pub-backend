@@ -2,6 +2,7 @@ package com.corner.pub.controller.admin;
 
 import com.corner.pub.dto.request.EventRegistrationRequest;
 import com.corner.pub.dto.request.RunClubEventRequest;
+import com.corner.pub.dto.request.RunClubRegistrationUpdateRequest;
 import com.corner.pub.dto.response.EventRegistrationResponse;
 import com.corner.pub.dto.response.EventResponse;
 import com.corner.pub.exception.CornerPubException;
@@ -144,6 +145,26 @@ public class AdminRunClubController {
     public ResponseEntity<?> register(@PathVariable Long id, @RequestBody EventRegistrationRequest request) {
         try {
             return ResponseEntity.ok(registrationService.register(id, request, false));
+        } catch (CornerPubException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/registrations/{id}")
+    public ResponseEntity<?> updateRegistration(@PathVariable Long id,
+                                                @RequestBody RunClubRegistrationUpdateRequest request) {
+        try {
+            return ResponseEntity.ok(runClubService.updateRegistration(id, request));
+        } catch (CornerPubException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/events/{eventId}/registrations/{userId}")
+    public ResponseEntity<?> unregister(@PathVariable Long eventId, @PathVariable Long userId) {
+        try {
+            runClubService.unregister(eventId, userId);
+            return ResponseEntity.noContent().build();
         } catch (CornerPubException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

@@ -64,4 +64,18 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     Optional<EventRegistration> findByConfirmationToken(String confirmationToken);
 
+    @Query("""
+            SELECT r FROM EventRegistration r
+            JOIN FETCH r.event e
+            JOIN FETCH r.user u
+            WHERE e.runClub = true
+              AND (
+                    (LOWER(r.email) = LOWER(:email))
+                 OR (:phone IS NOT NULL AND :phone <> '' AND u.phone = :phone)
+              )
+            ORDER BY e.data DESC, r.createdAt DESC
+            """)
+    List<EventRegistration> findRunClubHistory(@Param("email") String email,
+                                               @Param("phone") String phone);
+
 }

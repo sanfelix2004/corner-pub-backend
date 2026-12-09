@@ -5,10 +5,14 @@ const attendeesEl = document.getElementById("attendees");
 const detailTitle = document.getElementById("detailTitle");
 const checkinStatus = document.getElementById("checkinStatus");
 const scanVideo = document.getElementById("scanVideo");
+const attendeeEvent = document.getElementById("attendeeEvent");
+const editDialog = document.getElementById("editDialog");
 let events = [];
 let selectedId = null;
 let scanning = false;
 let stream = null;
+let editingRow = null;
+let attendeeRows = [];
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -50,21 +54,35 @@ function selectedEvent() {
   return events.find((event) => event.id === selectedId);
 }
 
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((el) => el.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((el) => el.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelector(`[data-panel="${tab.dataset.tab}"]`).classList.add("active");
+  });
+});
+
+function openTab(name) {
+  const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (tab) tab.click();
+}
+
 function renderEvents() {
   if (!events.length) {
-    eventsEl.innerHTML = "<p>Nessuna uscita. Creane una dal modulo.</p>";
+    eventsEl.innerHTML = "<p>Nessuna uscita. Creane una a sinistra.</p>";
     return;
   }
   eventsEl.innerHTML = events.map((event) => {
     const left = event.postiDisponibili == null ? "?" : event.postiDisponibili;
     return `<article class="event">
       <strong>${esc(event.titolo)}</strong>
-      <p>${esc(fmt(event.data))} · ${esc(event.luogo || "")}<br>${esc(event.distanza || "")} ${event.ritmo ? "· " + esc(event.ritmo) : ""} · ${esc(moneyLabel(event))} · ${esc(event.postiOccupati || 0)}/${esc(event.postiTotali || "∞")} · liberi ${esc(left)}</p>
+      <p>${esc(fmt(event.data))} · ${esc(event.luogo || "")}<br>${esc(event.distanza || "")}${event.ritmo ? " · " + esc(event.ritmo) : ""} · ${esc(moneyLabel(event))} · ${esc(event.postiOccupati || 0)}/${esc(event.postiTotali || "∞")} · liberi ${esc(left)}</p>
       <span class="badge">${event.annullata ? "Annullata" : "Aperta"}</span>
       <div>
         <button class="btn small" type="button" data-open="${event.id}">Iscritti</button>
         <button class="btn small secondary" type="button" data-edit="${event.id}">Modifica</button>
-        <button class="btn small secondary" type="button" data-toggle="${event.id}">${event.annullata ? "Riapri" : "Annulla uscita"}</button>
+        <button class="btn small secondary" type="button" data-toggle="${event.id}">${event.annullata ? "Riapri" : "Annulla"}</button>
         <button class="btn small secondary" type="button" data-delete="${event.id}">Elimina</button>
       </div>
     </article>`;
@@ -81,13 +99,8 @@ function fillForm(event) {
   form.distanza.value = event ? (event.distanza || "") : "";
   form.ritmo.value = event ? (event.ritmo || "") : "";
   form.quotaEuro.value = event ? (event.quotaEuro == null ? 0 : event.quotaEuro) : 5;
-  form.ricorrente.checked = false;
-  form.ricorrente.disabled = Boolean(event);
-  form.giornoSettimana.disabled = Boolean(event);
-  form.dataFine.disabled = Boolean(event);
-  document.getElementById("seriesWrap").classList.toggle("hidden", !event || !event.parentEventId);
-  document.getElementById("recurringWrap").classList.toggle("hidden", Boolean(event));
-  document.getElementById("saveEvent").textContent = event ? "Salva modifiche" : "Pubblica uscita";
+  document.getElementById("saveEvent").textContent = event ? "Salva" : "Pubblica";
+  document.getElementById("formHeading").textContent = event ? "Modifica uscita" : "Nuova uscita";
 }
 
 function payloadFromForm() {
@@ -101,49 +114,59 @@ function payloadFromForm() {
     distanza: String(data.get("distanza") || "").trim(),
     ritmo: String(data.get("ritmo") || "").trim(),
     quotaEuro: Number(data.get("quotaEuro") || 0),
-    ricorrente: form.ricorrente.checked,
-    giornoSettimana: form.ricorrente.checked ? Number(data.get("giornoSettimana")) : null,
-    dataFine: data.get("dataFine") || null,
-    applicaATuttaLaSerie: form.applicaATuttaLaSerie ? form.applicaATuttaLaSerie.checked : false
+    ricorrente: false
   };
+}
+
+function fillEventSelects() {
+  const open = events.filter((event) => !event.annullata);
+  const options = events.map((event) =>
+    `<option value="${event.id}">${esc(event.titolo)} · ${esc(fmt(event.data))}${event.annullata ? " (annullata)" : ""}</option>`
+  ).join("");
+  attendeeEvent.innerHTML = options || "<option value=''>Nessuna uscita</option>";
+  document.getElementById("walkEvent").innerHTML = open.map((event) =>
+    `<option value="${event.id}">${esc(event.titolo)} · ${esc(fmt(event.data))}</option>`
+  ).join("");
+  if (selectedId) attendeeEvent.value = String(selectedId);
 }
 
 async function loadEvents() {
   events = await api("/admin/run-club/events");
   renderEvents();
-  const walk = document.getElementById("walkEvent");
-  walk.innerHTML = events.filter((event) => !event.annullata).map((event) =>
-    `<option value="${event.id}">${esc(event.titolo)} · ${esc(fmt(event.data))}</option>`
-  ).join("");
+  fillEventSelects();
 }
 
 async function loadAttendees(id) {
   selectedId = id;
+  attendeeEvent.value = String(id);
   const event = selectedEvent();
   detailTitle.textContent = event ? event.titolo + " · " + fmt(event.data) : "Iscritti";
   const rows = await api("/admin/run-club/events/" + id + "/attendees");
+  attendeeRows = rows;
   const quota = event ? Number(event.quotaEuro || 0) : 0;
   const paidCount = rows.filter((row) => row.paymentStatus === "PAID").length;
   const dueCount = rows.filter((row) => row.paymentStatus === "PENDING_PAYMENT").length;
-  const tally = quota > 0
-    ? `<p>Incassati ${paidCount * quota} € · ancora da incassare ${dueCount * quota} €.</p>`
-    : "<p>Uscita gratuita.</p>";
+  const presentCount = rows.filter((row) => row.checkedInAt).length;
+  const tally = `<p class="tally">${rows.length} iscritti · ${presentCount} presenti`
+    + (quota > 0 ? ` · incassati ${paidCount * quota} € · da incassare ${dueCount * quota} €` : " · gratuita")
+    + "</p>";
   if (!rows.length) {
     attendeesEl.innerHTML = tally + "<p>Nessun iscritto.</p>";
     return;
   }
   attendeesEl.innerHTML = tally + `<div class="table-wrap"><table>
-    <thead><tr><th>Runner</th><th>Contatti</th><th>Passo e quota</th><th>Ingresso</th><th></th></tr></thead>
+    <thead><tr><th>Runner</th><th>Contatti</th><th>Passo / quota</th><th>Ingresso</th><th></th></tr></thead>
     <tbody>${rows.map((row) => `<tr>
-      <td>${esc(row.name)} ${esc(row.surname)}<br><code>${esc(row.ticketCode || "")}</code></td>
+      <td><strong>${esc(row.name)} ${esc(row.surname)}</strong><br><code>${esc(row.ticketCode || "")}</code></td>
       <td>${esc(row.phone)}<br>${esc(row.email || "")}</td>
       <td>${esc(row.paceCategory || "-")}<br>${esc(paymentLabel(row.paymentStatus))}</td>
-      <td>${row.checkedInAt ? "Dentro alle " + esc(fmt(row.checkedInAt)) : "Non ancora"}</td>
-      <td>
-        ${row.ticketCode ? `<a href="/api/run-club/tickets/${encodeURIComponent(row.ticketCode)}/pdf">PDF</a>` : ""}
-        <button class="btn small" type="button" data-code="${esc(row.ticketCode || "")}" data-action="presente-incassa">Presente e incassa</button>
+      <td>${row.checkedInAt ? "Dentro " + esc(fmt(row.checkedInAt)) : "Non ancora"}</td>
+      <td class="actions">
+        ${row.ticketCode ? `<a class="btn small secondary" href="/api/run-club/tickets/${encodeURIComponent(row.ticketCode)}/pdf">PDF</a>` : ""}
+        <button class="btn small secondary" type="button" data-edit-id="${row.id}">Modifica</button>
+        <button class="btn small" type="button" data-code="${esc(row.ticketCode || "")}" data-action="presente-incassa">Presente + pagato</button>
         <button class="btn small secondary" type="button" data-code="${esc(row.ticketCode || "")}" data-action="presente">Presente</button>
-        <button class="btn small secondary" type="button" data-code="${esc(row.ticketCode || "")}" data-action="incassa">Incassa</button>
+        <button class="btn small secondary" type="button" data-code="${esc(row.ticketCode || "")}" data-action="incassa">Pagato</button>
         <button class="btn small secondary" type="button" data-remove="${row.user && row.user.id}">Rimuovi</button>
       </td>
     </tr>`).join("")}</tbody></table></div>`;
@@ -155,9 +178,9 @@ function moneyLabel(event) {
 }
 
 function paymentLabel(status) {
-  if (status === "PAID") return "Pagata";
+  if (status === "PAID") return "Pagato";
   if (status === "FREE") return "Gratis";
-  return "Da incassare";
+  return "Da pagare";
 }
 
 eventsEl.addEventListener("click", async (event) => {
@@ -166,10 +189,16 @@ eventsEl.addEventListener("click", async (event) => {
   const toggle = event.target.closest("[data-toggle]");
   const remove = event.target.closest("[data-delete]");
   try {
-    if (open) await loadAttendees(Number(open.dataset.open));
+    if (open) {
+      await loadAttendees(Number(open.dataset.open));
+      openTab("iscritti");
+    }
     if (edit) {
       const found = events.find((item) => item.id === Number(edit.dataset.edit));
-      if (found) fillForm(found);
+      if (found) {
+        fillForm(found);
+        openTab("uscite");
+      }
     }
     if (toggle) {
       const found = events.find((item) => item.id === Number(toggle.dataset.toggle));
@@ -178,7 +207,7 @@ eventsEl.addEventListener("click", async (event) => {
       await loadEvents();
     }
     if (remove) {
-      if (!window.confirm("Eliminare questa data? Si può fare solo se non ci sono iscritti.")) return;
+      if (!window.confirm("Eliminare questa uscita? Solo se non ci sono iscritti.")) return;
       await api("/admin/run-club/events/" + remove.dataset.delete, { method: "DELETE" });
       await loadEvents();
     }
@@ -186,6 +215,11 @@ eventsEl.addEventListener("click", async (event) => {
     formStatus.textContent = err.message;
     formStatus.className = "status error";
   }
+});
+
+attendeeEvent.addEventListener("change", async () => {
+  const id = Number(attendeeEvent.value);
+  if (id) await loadAttendees(id);
 });
 
 form.addEventListener("submit", async (event) => {
@@ -217,7 +251,7 @@ document.getElementById("walkForm").addEventListener("submit", async (event) => 
   event.preventDefault();
   const status = document.getElementById("walkStatus");
   if (!document.getElementById("walkConsent").checked) {
-    status.textContent = "Conferma che la persona ha accettato privacy, regolamento e idoneità.";
+    status.textContent = "Conferma privacy, regolamento e idoneità.";
     status.className = "status error";
     return;
   }
@@ -269,12 +303,14 @@ async function submitCheckin(action) {
     });
     const reg = body.registration || {};
     const event = reg.event || {};
-    const paid = reg.paymentStatus === "PAID" ? "quota incassata" : reg.paymentStatus === "FREE" ? "gratis" : "quota da incassare";
+    const paid = reg.paymentStatus === "PAID" ? "pagato" : reg.paymentStatus === "FREE" ? "gratis" : "da pagare";
     const presence = reg.checkedInAt ? "presente" : "non presente";
     checkinStatus.textContent = (reg.name || "") + " " + (reg.surname || "") + " · " + (event.titolo || "")
       + " · " + presence + " · " + paid;
     checkinStatus.className = "status ok";
-    if (event.id) await loadAttendees(event.id);
+    if (event.id) {
+      await loadAttendees(event.id);
+    }
   } catch (err) {
     checkinStatus.textContent = err.message;
     checkinStatus.className = "status error";
@@ -290,22 +326,71 @@ document.getElementById("undoCheckin").addEventListener("click", () => submitChe
 document.getElementById("undoPayment").addEventListener("click", () => submitCheckin("undo-payment"));
 
 attendeesEl.addEventListener("click", async (event) => {
+  const edit = event.target.closest("[data-edit-id]");
+  if (edit) {
+    editingRow = attendeeRows.find((row) => String(row.id) === String(edit.dataset.editId));
+    if (!editingRow) return;
+    document.getElementById("editId").value = editingRow.id;
+    document.getElementById("editName").value = editingRow.name || "";
+    document.getElementById("editSurname").value = editingRow.surname || "";
+    document.getElementById("editPhone").value = editingRow.phone || "";
+    document.getElementById("editEmail").value = editingRow.email || "";
+    document.getElementById("editPace").value = editingRow.paceCategory || "Facile 6:00/km";
+    const payment = editingRow.paymentStatus === "PAID" || editingRow.paymentStatus === "FREE"
+      ? editingRow.paymentStatus
+      : "PENDING_PAYMENT";
+    document.getElementById("editPayment").value = payment;
+    document.getElementById("editNote").value = editingRow.note || "";
+    document.getElementById("editPhoto").checked = !!editingRow.photoConsent;
+    document.getElementById("editStatus").textContent = "";
+    editDialog.showModal();
+    return;
+  }
   const check = event.target.closest("[data-code][data-action]");
   if (check && check.dataset.code) {
     document.getElementById("checkinCode").value = check.dataset.code;
     await submitCheckin(check.dataset.action);
+    openTab("checkin");
     return;
   }
   const button = event.target.closest("[data-remove]");
   if (!button || !selectedId) return;
   if (!window.confirm("Rimuovere questa iscrizione? Il pass non sarà più valido.")) return;
   try {
-    await api("/admin/events/" + selectedId + "/unregister/" + button.dataset.remove, { method: "DELETE" });
+    await api("/admin/run-club/events/" + selectedId + "/registrations/" + button.dataset.remove, { method: "DELETE" });
     await loadAttendees(selectedId);
     await loadEvents();
   } catch (err) {
     checkinStatus.textContent = err.message;
     checkinStatus.className = "status error";
+  }
+});
+
+document.getElementById("editCancel").addEventListener("click", () => editDialog.close());
+document.getElementById("editForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("editStatus");
+  status.textContent = "Salvataggio…";
+  status.className = "status";
+  try {
+    await api("/admin/run-club/registrations/" + document.getElementById("editId").value, {
+      method: "PUT",
+      body: JSON.stringify({
+        name: document.getElementById("editName").value.trim(),
+        surname: document.getElementById("editSurname").value.trim(),
+        phone: document.getElementById("editPhone").value.trim(),
+        email: document.getElementById("editEmail").value.trim(),
+        paceCategory: document.getElementById("editPace").value,
+        paymentStatus: document.getElementById("editPayment").value,
+        note: document.getElementById("editNote").value.trim(),
+        photoConsent: document.getElementById("editPhoto").checked
+      })
+    });
+    editDialog.close();
+    if (selectedId) await loadAttendees(selectedId);
+  } catch (err) {
+    status.textContent = err.message;
+    status.className = "status error";
   }
 });
 
@@ -358,6 +443,7 @@ loadEvents().catch((err) => {
 const incoming = new URLSearchParams(location.search).get("code");
 if (incoming) {
   document.getElementById("checkinCode").value = incoming;
+  openTab("checkin");
   submitCheckin("presente-incassa");
 }
 
@@ -369,7 +455,7 @@ let sponsors = [];
 function resetSponsorForm() {
   sponsorForm.reset();
   document.getElementById("sponsorId").value = "";
-  document.getElementById("sponsorSave").textContent = "Aggiungi sponsor";
+  document.getElementById("sponsorSave").textContent = "Aggiungi";
   document.getElementById("sponsorImage").required = true;
 }
 
@@ -421,7 +507,7 @@ sponsorForm.addEventListener("submit", async (event) => {
   sponsorStatus.className = "status";
   try {
     await sendForm(id ? "/admin/run-club/sponsors/" + id : "/admin/run-club/sponsors", id ? "PUT" : "POST", data);
-    sponsorStatus.textContent = id ? "Sponsor aggiornato." : "Sponsor pubblicato sul sito.";
+    sponsorStatus.textContent = id ? "Sponsor aggiornato." : "Sponsor pubblicato.";
     sponsorStatus.className = "status ok";
     resetSponsorForm();
     await loadSponsors();
@@ -446,7 +532,7 @@ sponsorList.addEventListener("click", async (event) => {
     document.getElementById("sponsorName").value = found.name;
     document.getElementById("sponsorSocial").value = found.socialUrl;
     document.getElementById("sponsorImage").required = false;
-    document.getElementById("sponsorSave").textContent = "Salva modifiche";
+    document.getElementById("sponsorSave").textContent = "Salva";
     sponsorStatus.textContent = "Immagine attuale tenuta se non ne carichi un'altra.";
     sponsorStatus.className = "status";
   }

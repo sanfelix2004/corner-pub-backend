@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#7c1c2d" />
+  <title>Area personale · Corner Run Club</title>
+  <link rel="icon" href="images/favicon.ico?v=2" sizes="any" />
+  <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/run-club.css?v=6" />
+  <link rel="stylesheet" href="css/run-club-area.css?v=1" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="area-body">
+  <header class="area-top wrap">
+    <a class="brand" href="run-club.html">CORNER<small>RUN CLUB</small></a>
+    <nav class="top-links">
+      <a href="run-club.html">Uscite</a>
+      <a href="regolamento-run-club.html">Regolamento</a>
+      <button type="button" class="linkish" id="logoutBtn" hidden>Esci</button>
+    </nav>
+  </header>
+
+  <main class="wrap area-main">
+    <section id="authPanel" class="panel area-panel" hidden>
+      <h1>La tua area</h1>
+      <p class="meta">Accedi per vedere le corse, il QR e scaricare il PDF del pass.</p>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
+        <button type="button" class="auth-tab" data-mode="register">Crea account</button>
+      </div>
+
+      <form id="loginForm" class="form-grid">
+        <div class="span-2">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" required autocomplete="email" />
+        </div>
+        <div class="span-2">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" minlength="8" />
+        </div>
+        <div class="span-2">
+          <p id="loginStatus" class="status" role="status"></p>
+          <button class="btn" type="submit">Entra</button>
+        </div>
+      </form>
+
+      <form id="registerForm" class="form-grid" hidden>
+        <div>
+          <label for="regName">Nome</label>
+          <input id="regName" required maxlength="80" autocomplete="given-name" />
+        </div>
+        <div>
+          <label for="regSurname">Cognome</label>
+          <input id="regSurname" required maxlength="80" autocomplete="family-name" />
+        </div>
+        <div class="span-2">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" required maxlength="180" autocomplete="email" />
+        </div>
+        <div>
+          <label for="regPhone">Telefono</label>
+          <input id="regPhone" required inputmode="numeric" autocomplete="tel" />
+        </div>
+        <div>
+          <label for="regPassword">Password (min. 8)</label>
+          <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" />
+        </div>
+        <div class="span-2">
+          <p id="regStatus" class="status" role="status"></p>
+          <button class="btn" type="submit">Crea account</button>
+        </div>
+      </form>
+
+      <div id="googleBox" class="google-box" hidden>
+        <p class="meta">oppure</p>
+        <div id="googleButton"></div>
+      </div>
+    </section>
+
+    <section id="homePanel" class="area-home" hidden>
+      <div class="panel area-panel">
+        <p class="kicker">Ciao</p>
+        <h1 id="helloName">Runner</h1>
+        <p class="meta" id="helloEmail"></p>
+        <form id="profileForm" class="form-grid">
+          <div>
+            <label for="profName">Nome</label>
+            <input id="profName" required />
+          </div>
+          <div>
+            <label for="profSurname">Cognome</label>
+            <input id="profSurname" required />
+          </div>
+          <div>
+            <label for="profPhone">Telefono</label>
+            <input id="profPhone" required inputmode="numeric" />
+          </div>
+          <div>
+            <label for="profPassword">Nuova password (facoltativa)</label>
+            <input id="profPassword" type="password" minlength="8" autocomplete="new-password" />
+          </div>
+          <div class="span-2">
+            <p id="profStatus" class="status" role="status"></p>
+            <button class="btn secondary" type="submit">Salva profilo</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel area-panel">
+        <h2>Le tue corse</h2>
+        <p class="meta">Storico iscrizioni, info uscita, QR e PDF del pass.</p>
+        <div id="runs">Carico…</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/run-club-area.js?v=1"></script>
+</body>
+</html>

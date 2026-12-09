@@ -2,13 +2,16 @@ package com.corner.pub.service;
 
 import com.corner.pub.dto.request.EventRequest;
 import com.corner.pub.dto.request.RunClubEventRequest;
+import com.corner.pub.dto.request.RunClubRegistrationUpdateRequest;
 import com.corner.pub.dto.response.EventRegistrationResponse;
 import com.corner.pub.dto.response.EventResponse;
 import com.corner.pub.exception.CornerPubException;
 import com.corner.pub.model.Event;
 import com.corner.pub.model.EventRegistration;
+import com.corner.pub.model.User;
 import com.corner.pub.repository.EventRegistrationRepository;
 import com.corner.pub.repository.EventRepository;
+import com.corner.pub.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +33,20 @@ public class RunClubService {
 
     private final EventRepository eventRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final UserRepository userRepository;
     private final EventService eventService;
     private final EventRegistrationService registrationService;
     private final RunClubTicketService ticketService;
 
     public RunClubService(EventRepository eventRepository,
                           EventRegistrationRepository registrationRepository,
+                          UserRepository userRepository,
                           EventService eventService,
                           EventRegistrationService registrationService,
                           RunClubTicketService ticketService) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
+        this.userRepository = userRepository;
         this.eventService = eventService;
         this.registrationService = registrationService;
         this.ticketService = ticketService;
@@ -77,9 +83,10 @@ public class RunClubService {
         eventRequest.setQuotaEuro(request.getQuotaEuro() == null ? 0 : request.getQuotaEuro());
         eventRequest.setRunClub(true);
         eventRequest.setSpeciale(false);
-        eventRequest.setRicorrente(Boolean.TRUE.equals(request.getRicorrente()));
-        eventRequest.setGiornoSettimana(request.getGiornoSettimana());
-        eventRequest.setDataFine(request.getDataFine());
+        // Le uscite Run Club sono sempre a giornata singola.
+        eventRequest.setRicorrente(false);
+        eventRequest.setGiornoSettimana(null);
+        eventRequest.setDataFine(null);
         return eventService.createEvent(eventRequest, null);
     }
 
@@ -95,18 +102,70 @@ public class RunClubService {
         event.setDistanza(request.getDistanza().trim());
         event.setRitmo(blankToNull(request.getRitmo()));
         event.setQuotaEuro(request.getQuotaEuro() == null ? 0 : request.getQuotaEuro());
-        eventRepository.save(event);
+        event.setRicorrente(false);
+        event.setGiornoSettimana(null);
+        event.setGiorniSettimana(null);
+        event.setDataFine(null);
+        return map(eventRepository.save(event));
+    }
 
-        if (Boolean.TRUE.equals(request.getApplicaATuttaLaSerie())) {
-            Event root = event.getParentEvent() != null ? event.getParentEvent() : event;
-            applySeriesText(root, event);
-            for (Event child : eventRepository.findByParentEventIdOrderByDataAsc(root.getId())) {
-                applySeriesText(child, event);
-                eventRepository.save(child);
-            }
-            eventRepository.save(root);
+    @Transactional
+    public EventRegistrationResponse updateRegistration(Long registrationId, RunClubRegistrationUpdateRequest request) {
+        EventRegistration registration = registrationRepository.findById(registrationId)
+                .orElseThrow(() -> new CornerPubException("Iscrizione non trovata."));
+        if (registration.getEvent() == null || !registration.getEvent().isRunClub()) {
+            throw new CornerPubException("Iscrizione non trovata.");
         }
-        return map(event);
+        if (request == null) {
+            throw new CornerPubException("Dati mancanti.");
+        }
+        String name = blankToNull(request.getName());
+        String surname = blankToNull(request.getSurname());
+        String phone = request.getPhone() == null ? null : request.getPhone().replaceAll("\\D", "");
+        String email = blankToNull(request.getEmail());
+        if (name == null || surname == null) {
+            throw new CornerPubException("Nome e cognome sono obbligatori.");
+        }
+        if (phone == null || phone.length() < 8 || phone.length() > 15) {
+            throw new CornerPubException("Telefono non valido.");
+        }
+        if (email == null || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") || email.length() > 120) {
+            throw new CornerPubException("Email non valida.");
+        }
+        String pace = blankToNull(request.getPaceCategory());
+        if (pace != null && !List.of("Facile 6:00/km", "Medio 5:00/km", "Veloce 4:15/km").contains(pace)) {
+            throw new CornerPubException("Fascia di passo non valida.");
+        }
+        User user = registration.getUser();
+        if (user == null) {
+            throw new CornerPubException("Partecipante non trovato.");
+        }
+        if (!phone.equals(user.getPhone())) {
+            userRepository.findByPhone(phone).ifPresent(other -> {
+                if (!other.getId().equals(user.getId())) {
+                    throw new CornerPubException("Esiste già un runner con questo telefono.");
+                }
+            });
+            user.setPhone(phone);
+        }
+        user.setName(name);
+        user.setSurname(surname);
+        userRepository.save(user);
+
+        registration.setEmail(email.toLowerCase(Locale.ROOT));
+        if (pace != null) {
+            registration.setPaceCategory(pace);
+        }
+        String note = blankToNull(request.getNote());
+        if (note != null && note.length() > 250) {
+            note = note.substring(0, 250);
+        }
+        registration.setNote(note);
+        if (request.getPhotoConsent() != null) {
+            registration.setPhotoConsent(request.getPhotoConsent());
+        }
+        applyPaymentStatus(registration, request.getPaymentStatus());
+        return registrationService.toResponse(registrationRepository.save(registration));
     }
 
     @Transactional
@@ -131,6 +190,12 @@ public class RunClubService {
     public List<EventRegistrationResponse> attendees(Long eventId) {
         requireRun(eventId);
         return registrationService.getRegistrationsByEventId(eventId);
+    }
+
+    @Transactional
+    public void unregister(Long eventId, Long userId) {
+        requireRun(eventId);
+        registrationService.unregister(eventId, userId);
     }
 
     @Transactional(readOnly = true)
@@ -243,15 +308,35 @@ public class RunClubService {
         return response;
     }
 
-    private void applySeriesText(Event target, Event source) {
-        target.setTitolo(source.getTitolo());
-        target.setDescrizione(source.getDescrizione());
-        target.setPostiTotali(source.getPostiTotali());
-        target.setLuogo(source.getLuogo());
-        target.setDistanza(source.getDistanza());
-        target.setRitmo(source.getRitmo());
-        target.setQuotaEuro(source.getQuotaEuro());
-        target.setRunClub(true);
+    private void applyPaymentStatus(EventRegistration registration, String rawStatus) {
+        if (rawStatus == null || rawStatus.isBlank()) {
+            return;
+        }
+        String status = rawStatus.trim().toUpperCase(Locale.ROOT);
+        int quota = registration.getEvent().getQuotaEuro() == null ? 0 : registration.getEvent().getQuotaEuro();
+        if (quota <= 0) {
+            registration.setPaymentStatus("FREE");
+            registration.setPaidAt(null);
+            return;
+        }
+        if ("FREE".equals(status) && quota <= 0) {
+            registration.setPaymentStatus("FREE");
+            registration.setPaidAt(null);
+            return;
+        }
+        if ("PAID".equals(status)) {
+            registration.setPaymentStatus("PAID");
+            if (registration.getPaidAt() == null) {
+                registration.setPaidAt(LocalDateTime.now(ROME));
+            }
+            return;
+        }
+        if ("PENDING_PAYMENT".equals(status) || "UNPAID".equals(status) || "DA_PAGARE".equals(status)) {
+            registration.setPaymentStatus("PENDING_PAYMENT");
+            registration.setPaidAt(null);
+            return;
+        }
+        throw new CornerPubException("Stato pagamento non valido.");
     }
 
     private void validate(RunClubEventRequest request, boolean creating) {
@@ -293,12 +378,6 @@ public class RunClubService {
         }
         if (request.getDescrizione() != null && request.getDescrizione().trim().length() > 240) {
             throw new CornerPubException("La descrizione può avere al massimo 240 caratteri.");
-        }
-        if (Boolean.TRUE.equals(request.getRicorrente())) {
-            Integer day = request.getGiornoSettimana();
-            if (day == null || day < 1 || day > 7) {
-                throw new CornerPubException("Seleziona il giorno della settimana.");
-            }
         }
     }
 

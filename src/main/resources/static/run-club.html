@@ -24,6 +24,7 @@
       <a class="brand" href="run-club.html">CORNER<small>RUN CLUB · EST. 2026</small></a>
       <nav class="top-links" aria-label="Collegamenti">
         <a href="index.html">Corner Pub</a>
+        <a href="run-club-area.html">Area personale</a>
         <a href="regolamento-run-club.html">Regolamento</a>
         <a href="privacy.html">Privacy</a>
         <a href="run-club-admin.html">Gestione</a>
@@ -37,7 +38,7 @@
         <p class="lede">Il Corner Run Club è la corsa del Corner, in Piazza Duomo. Scegli l'uscita, leggi il regolamento e porta il pass con il QR. La quota, se c'è, si paga al ritrovo.</p>
         <div class="hero-actions">
           <a class="btn" href="#uscite">Vedi le uscite</a>
-          <a class="btn secondary" href="index.html">Corner Pub</a>
+          <a class="btn secondary" href="run-club-area.html">Area personale</a>
         </div>
       </div>
     </div>
@@ -95,6 +96,10 @@
               </select>
             </div>
             <div class="span-2">
+              <label for="password">Password area personale (facoltativa, min. 8)</label>
+              <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Per rivedere QR e storico corse" />
+            </div>
+            <div class="span-2">
               <label for="note">Note (facoltative)</label>
               <textarea id="note" name="note" maxlength="250" placeholder="Per esempio: arrivo accompagnato, prima volta"></textarea>
             </div>
@@ -130,9 +135,10 @@
               <p class="code" id="passCode"></p>
               <div class="row-actions">
                 <a class="btn" id="passPdf" href="#">Scarica il PDF con QR</a>
+                <a class="btn secondary" id="passArea" href="run-club-area.html">Area personale</a>
                 <button class="btn secondary" id="cancelPass" type="button">Annulla iscrizione</button>
               </div>
-              <p class="note">Conserva il PDF. Al ritrovo lo staff legge il QR dal back office. Se chiudi la pagina, puoi recuperare il pass più sotto con lo stesso numero.</p>
+              <p class="note">Conserva il PDF. Al ritrovo lo staff legge il QR. Nell'area personale trovi storico corse e QR. Se chiudi la pagina senza account, recupera il pass più sotto con lo stesso numero.</p>
             </div>
           </div>
         </div>
@@ -142,7 +148,7 @@
     <section class="wrap section" id="recupera">
       <div class="panel">
         <h2>Recupera il pass</h2>
-        <p class="meta">Se hai già prenotato, scegli l'uscita e il numero usato in iscrizione.</p>
+        <p class="meta">Hai un account? Vai nell'<a href="run-club-area.html">area personale</a>. Altrimenti scegli l'uscita e il numero usato in iscrizione.</p>
         <form id="recoverForm" class="form-grid">
           <div class="span-2">
             <label for="recoverEvent">Uscita</label>
@@ -163,8 +169,8 @@
 
   <footer class="wrap site-footer">
     <p>Corner Run Club del Corner S.n.c., Piazza Duomo 58, Giovinazzo. Le iscrizioni stanno su <a href="https://cornerpubgiovinazzo.com">cornerpubgiovinazzo.com</a>.</p>
-    <p><a href="mailto:cornersnc@gmail.com">cornersnc@gmail.com</a> · <a href="regolamento-run-club.html">Regolamento</a> · <a href="privacy.html">Privacy</a> · <a href="run-club-admin.html">Gestione</a></p>
+    <p><a href="mailto:cornersnc@gmail.com">cornersnc@gmail.com</a> · <a href="run-club-area.html">Area personale</a> · <a href="regolamento-run-club.html">Regolamento</a> · <a href="privacy.html">Privacy</a> · <a href="run-club-admin.html">Gestione</a></p>
   </footer>
-  <script src="js/run-club.js?v=4"></script>
+  <script src="js/run-club.js?v=5"></script>
 </body>
 </html>

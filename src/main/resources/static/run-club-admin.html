@@ -9,109 +9,125 @@
   <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club-admin.css?v=4" />
+  <link rel="stylesheet" href="css/run-club-admin.css?v=5" />
 </head>
 <body>
   <header class="top">
     <div>
-      <p style="margin:0; letter-spacing:.14em; font-size:.75rem;">CORNER RUN CLUB · GIOVINAZZO</p>
-      <h1>GESTIONE USCITE</h1>
+      <p class="eyebrow">CORNER RUN CLUB · GIOVINAZZO</p>
+      <h1>BACK OFFICE</h1>
     </div>
     <nav>
-      <a href="run-club.html">Sito Run Club</a>
+      <a href="run-club.html">Sito</a>
       ·
       <a href="logout">Esci</a>
     </nav>
   </header>
 
-  <main class="layout">
-    <section class="panel">
-      <h2 id="formHeading">Nuova uscita</h2>
-      <form id="eventForm">
-        <label for="titolo">Titolo</label>
-        <input id="titolo" name="titolo" required maxlength="100" placeholder="Easy run" />
-        <label for="data">Ritrovo</label>
-        <input id="data" name="data" type="datetime-local" required />
-        <label for="luogo">Luogo</label>
-        <input id="luogo" name="luogo" required maxlength="180" value="Corner Pub, Piazza Duomo 58, Giovinazzo" />
-        <label for="distanza">Distanza</label>
-        <input id="distanza" name="distanza" required maxlength="40" placeholder="5 km" />
-        <label for="ritmo">Ritmo (facoltativo)</label>
-        <input id="ritmo" name="ritmo" maxlength="40" placeholder="tutti i livelli" />
-        <label for="quotaEuro">Quota in euro, da pagare al ritrovo (0 = gratis)</label>
-        <input id="quotaEuro" name="quotaEuro" type="number" min="0" required value="5" />
-        <label for="postiTotali">Posti</label>
-        <input id="postiTotali" name="postiTotali" type="number" min="1" required value="20" />
-        <label for="descrizione">Note per i runner</label>
-        <textarea id="descrizione" name="descrizione" maxlength="240" placeholder="Percorso sul lungomare, si torna al pub."></textarea>
-        <div id="recurringWrap">
-          <label class="check"><input id="ricorrente" name="ricorrente" type="checkbox" /> Ripeti ogni settimana (prossime 16, o fino alla data di fine)</label>
-          <label for="giornoSettimana">Giorno</label>
-          <select id="giornoSettimana" name="giornoSettimana">
-            <option value="1">Lunedì</option>
-            <option value="2">Martedì</option>
-            <option value="3">Mercoledì</option>
-            <option value="4" selected>Giovedì</option>
-            <option value="5">Venerdì</option>
-            <option value="6">Sabato</option>
-            <option value="7">Domenica</option>
-          </select>
-          <label for="dataFine">Fine serie (facoltativa)</label>
-          <input id="dataFine" name="dataFine" type="date" />
+  <nav class="tabs" aria-label="Sezioni">
+    <button type="button" class="tab active" data-tab="uscite">Uscite</button>
+    <button type="button" class="tab" data-tab="checkin">Check-in QR</button>
+    <button type="button" class="tab" data-tab="iscritti">Iscritti</button>
+    <button type="button" class="tab" data-tab="sponsor">Sponsor</button>
+  </nav>
+
+  <main class="layout-simple">
+    <section class="panel tab-panel active" data-panel="uscite">
+      <div class="split">
+        <div>
+          <h2 id="formHeading">Nuova uscita</h2>
+          <p class="hint">Una sola data: niente ricorrenze settimanali.</p>
+          <form id="eventForm">
+            <label for="titolo">Titolo</label>
+            <input id="titolo" name="titolo" required maxlength="100" placeholder="Easy run" />
+            <label for="data">Giorno e ora di ritrovo</label>
+            <input id="data" name="data" type="datetime-local" required />
+            <label for="luogo">Luogo</label>
+            <input id="luogo" name="luogo" required maxlength="180" value="Corner Pub, Piazza Duomo 58, Giovinazzo" />
+            <div class="grid-2">
+              <div>
+                <label for="distanza">Distanza</label>
+                <input id="distanza" name="distanza" required maxlength="40" placeholder="5 km" />
+              </div>
+              <div>
+                <label for="ritmo">Ritmo</label>
+                <input id="ritmo" name="ritmo" maxlength="40" placeholder="tutti i livelli" />
+              </div>
+              <div>
+                <label for="quotaEuro">Quota € (0 = gratis)</label>
+                <input id="quotaEuro" name="quotaEuro" type="number" min="0" required value="5" />
+              </div>
+              <div>
+                <label for="postiTotali">Posti</label>
+                <input id="postiTotali" name="postiTotali" type="number" min="1" required value="20" />
+              </div>
+            </div>
+            <label for="descrizione">Note per i runner</label>
+            <textarea id="descrizione" name="descrizione" maxlength="240" placeholder="Percorso sul lungomare, si torna al pub."></textarea>
+            <p id="formStatus" class="status" role="status"></p>
+            <div class="row">
+              <button class="btn" id="saveEvent" type="submit">Pubblica</button>
+              <button class="btn secondary" id="newEvent" type="button">Pulisci</button>
+            </div>
+          </form>
         </div>
-        <div id="seriesWrap" class="hidden">
-          <label class="check"><input id="applicaATuttaLaSerie" name="applicaATuttaLaSerie" type="checkbox" /> Applica titolo, ritrovo, distanza, ritmo, quota e posti a tutte le date della serie. L'orario di questa data resta solo qui.</label>
+        <div>
+          <h2>Uscite programmate</h2>
+          <div id="events">Carico…</div>
         </div>
-        <p id="formStatus" class="status" role="status"></p>
-        <div class="row">
-          <button class="btn" id="saveEvent" type="submit">Pubblica uscita</button>
-          <button class="btn secondary" id="newEvent" type="button">Nuova</button>
-        </div>
-      </form>
+      </div>
     </section>
 
-    <div>
-      <section class="panel">
-        <h2>Ingresso con QR</h2>
-        <p>Inquadra il pass oppure scrivi il codice CRC.</p>
-        <form id="checkinForm">
-          <label for="checkinCode">Codice</label>
-          <input id="checkinCode" name="code" autocomplete="off" placeholder="CRC-XXXXXXXX" required />
-          <div class="row">
-            <button class="btn" type="submit" data-action="presente-incassa">Presente e incassa</button>
-            <button class="btn secondary" type="submit" data-action="presente">Solo presente</button>
-            <button class="btn secondary" type="submit" data-action="incassa">Solo incassa</button>
-            <button class="btn secondary" id="undoCheckin" type="button">Annulla presenza</button>
-            <button class="btn secondary" id="undoPayment" type="button">Annulla incasso</button>
-            <button class="btn secondary" id="startScan" type="button">Fotocamera</button>
-            <button class="btn secondary" id="stopScan" type="button">Stop</button>
-          </div>
-        </form>
-        <video id="scanVideo" class="hidden" playsinline muted></video>
-        <p id="checkinStatus" class="status" role="status"></p>
-      </section>
+    <section class="panel tab-panel" data-panel="checkin">
+      <h2>Convalida pass</h2>
+      <p class="hint">Scansiona il QR oppure digita il codice CRC. Segna presenza e/o pagamento.</p>
+      <form id="checkinForm" class="checkin-box">
+        <label for="checkinCode">Codice pass</label>
+        <input id="checkinCode" name="code" autocomplete="off" placeholder="CRC-XXXXXXXX" required />
+        <div class="row">
+          <button class="btn" type="submit" data-action="presente-incassa">Presente + pagato</button>
+          <button class="btn secondary" type="submit" data-action="presente">Solo presente</button>
+          <button class="btn secondary" type="submit" data-action="incassa">Solo pagato</button>
+          <button class="btn secondary" id="undoCheckin" type="button">Annulla presenza</button>
+          <button class="btn secondary" id="undoPayment" type="button">Annulla pagamento</button>
+          <button class="btn secondary" id="startScan" type="button">Apri fotocamera</button>
+          <button class="btn secondary" id="stopScan" type="button">Stop camera</button>
+        </div>
+      </form>
+      <video id="scanVideo" class="hidden scan-video" playsinline muted></video>
+      <p id="checkinStatus" class="status" role="status"></p>
+    </section>
 
-      <section class="panel" style="margin-top:18px;">
-        <h2>Uscite</h2>
-        <div id="events">Carico…</div>
-      </section>
+    <section class="panel tab-panel" data-panel="iscritti">
+      <h2 id="detailTitle">Iscritti</h2>
+      <p class="hint">Scegli un'uscita, vedi nome cognome telefono email, modifica i dati e lo stato pagamento.</p>
+      <label for="attendeeEvent">Uscita</label>
+      <select id="attendeeEvent"></select>
+      <div id="attendees" class="attendees-box"><p>Seleziona un'uscita.</p></div>
 
-      <section class="panel" style="margin-top:18px;">
-        <h2 id="detailTitle">Iscritti</h2>
-        <div id="attendees"><p>Apri un'uscita per vedere chi ha accettato il regolamento e chi è già dentro.</p></div>
-        <h2 style="margin-top:22px;">Iscrivi al banco</h2>
-        <p>Solo se la persona ha accettato privacy, regolamento e dichiarazione di idoneità. Parte un pass con QR.</p>
-        <form id="walkForm">
+      <h2 class="spaced">Iscrivi al banco</h2>
+      <form id="walkForm" class="grid-2">
+        <div class="span-2">
           <label for="walkEvent">Uscita</label>
           <select id="walkEvent" name="eventId" required></select>
+        </div>
+        <div>
           <label for="walkName">Nome</label>
           <input id="walkName" name="name" required />
+        </div>
+        <div>
           <label for="walkSurname">Cognome</label>
           <input id="walkSurname" name="surname" required />
+        </div>
+        <div>
           <label for="walkPhone">Telefono</label>
           <input id="walkPhone" name="phone" inputmode="numeric" required />
+        </div>
+        <div>
           <label for="walkEmail">Email</label>
           <input id="walkEmail" name="email" type="email" required maxlength="120" />
+        </div>
+        <div class="span-2">
           <label for="walkPace">Fascia di passo</label>
           <select id="walkPace" name="paceCategory" required>
             <option value="">Scegli</option>
@@ -119,35 +135,77 @@
             <option>Medio 5:00/km</option>
             <option>Veloce 4:15/km</option>
           </select>
+        </div>
+        <div class="span-2">
           <label for="walkNote">Note</label>
           <input id="walkNote" name="note" maxlength="250" />
-          <label class="check"><input id="walkConsent" type="checkbox" /> Confermo che la persona ha accettato informativa privacy, regolamento del Run Club e dichiarazione di idoneità fisica.</label>
-          <label class="check"><input id="walkPhoto" type="checkbox" /> Ha dato anche il consenso foto, facoltativo.</label>
+        </div>
+        <div class="span-2">
+          <label class="check"><input id="walkConsent" type="checkbox" /> Confermo privacy, regolamento e idoneità accettati.</label>
+          <label class="check"><input id="walkPhoto" type="checkbox" /> Consenso foto (facoltativo).</label>
+        </div>
+        <div class="span-2">
           <p id="walkStatus" class="status" role="status"></p>
           <button class="btn" type="submit">Crea pass</button>
-        </form>
-      </section>
-    </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel tab-panel" data-panel="sponsor">
+      <h2>Sponsor sul sito</h2>
+      <form id="sponsorForm">
+        <input type="hidden" id="sponsorId" name="id" />
+        <label for="sponsorName">Nome</label>
+        <input id="sponsorName" name="name" required maxlength="80" />
+        <label for="sponsorSocial">Profilo social</label>
+        <input id="sponsorSocial" name="socialUrl" required maxlength="300" placeholder="https://instagram.com/nome oppure @nome" />
+        <label for="sponsorImage">Immagine</label>
+        <input id="sponsorImage" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <p id="sponsorStatus" class="status" role="status"></p>
+        <div class="row">
+          <button class="btn" type="submit" id="sponsorSave">Aggiungi</button>
+          <button class="btn secondary" type="button" id="sponsorReset">Annulla</button>
+        </div>
+      </form>
+      <div id="sponsorList"></div>
+    </section>
   </main>
-  <section class="sponsor-board panel">
-    <h2>Sponsor sul sito</h2>
-    <p>Nome, immagine e link del profilo. Compaiono nella pagina del Run Club. Un @nome diventa il profilo Instagram.</p>
-    <form id="sponsorForm">
-      <input type="hidden" id="sponsorId" name="id" />
-      <label for="sponsorName">Nome</label>
-      <input id="sponsorName" name="name" required maxlength="80" />
-      <label for="sponsorSocial">Profilo social</label>
-      <input id="sponsorSocial" name="socialUrl" required maxlength="300" placeholder="https://instagram.com/nome oppure @nome" />
-      <label for="sponsorImage">Immagine</label>
-      <input id="sponsorImage" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
-      <p id="sponsorStatus" class="status" role="status"></p>
+
+  <dialog id="editDialog">
+    <form id="editForm" method="dialog">
+      <h2>Modifica iscritto</h2>
+      <input type="hidden" id="editId" />
+      <label for="editName">Nome</label>
+      <input id="editName" required />
+      <label for="editSurname">Cognome</label>
+      <input id="editSurname" required />
+      <label for="editPhone">Telefono</label>
+      <input id="editPhone" required inputmode="numeric" />
+      <label for="editEmail">Email</label>
+      <input id="editEmail" type="email" required />
+      <label for="editPace">Passo</label>
+      <select id="editPace">
+        <option>Facile 6:00/km</option>
+        <option>Medio 5:00/km</option>
+        <option>Veloce 4:15/km</option>
+      </select>
+      <label for="editPayment">Pagamento</label>
+      <select id="editPayment">
+        <option value="PENDING_PAYMENT">Da pagare</option>
+        <option value="PAID">Pagato</option>
+        <option value="FREE">Gratis</option>
+      </select>
+      <label for="editNote">Note</label>
+      <input id="editNote" maxlength="250" />
+      <label class="check"><input id="editPhoto" type="checkbox" /> Consenso foto</label>
+      <p id="editStatus" class="status" role="status"></p>
       <div class="row">
-        <button class="btn" type="submit" id="sponsorSave">Aggiungi sponsor</button>
-        <button class="btn secondary" type="button" id="sponsorReset">Annulla</button>
+        <button class="btn" type="submit">Salva</button>
+        <button class="btn secondary" type="button" id="editCancel">Chiudi</button>
       </div>
     </form>
-    <div id="sponsorList"></div>
-  </section>
-  <script src="js/run-club-admin.js?v=4"></script>
+  </dialog>
+
+  <script src="js/run-club-admin.js?v=5"></script>
 </body>
 </html>

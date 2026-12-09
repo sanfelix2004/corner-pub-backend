@@ -18,6 +18,8 @@ public class EventRegistrationRequest {
     private Boolean photoConsent;
     private String email;
     private String paceCategory;
+    /** Se valorizzata in iscrizione Run Club, crea anche l'area personale. */
+    private String password;
 
     // Allergeni
     private String allergensNote;
@@ -130,6 +132,8 @@ public class EventRegistrationRequest {
     public void setEmail(String email) { this.email = email; }
     public String getPaceCategory() { return paceCategory; }
     public void setPaceCategory(String paceCategory) { this.paceCategory = paceCategory; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
     public java.time.LocalDate getOccurrenceDate() { return occurrenceDate; }
     public void setOccurrenceDate(java.time.LocalDate occurrenceDate) { this.occurrenceDate = occurrenceDate; }

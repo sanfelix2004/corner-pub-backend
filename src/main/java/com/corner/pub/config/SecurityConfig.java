@@ -90,6 +90,7 @@ public class SecurityConfig {
                                                                 "/conferma-evento.html",
                                                                 "/run-club.html",
                                                                 "/run-club-login.html",
+                                                                "/run-club-area.html",
                                                                 "/regolamento-run-club.html",
                                                                 "/menu/**",
                                                                 "/events/**")

@@ -121,7 +121,7 @@ public class RunClubTicketService {
         }
     }
 
-    private byte[] qrPng(String code) throws Exception {
+    public byte[] qrPng(String code) throws Exception {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.MARGIN, 1);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);

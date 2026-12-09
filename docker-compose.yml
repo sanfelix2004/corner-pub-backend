@@ -49,6 +49,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-sanfelicefrancesco004@gmail.com}
       MAIL_TO_ADMIN: ${MAIL_TO_ADMIN:-sanfelicefrancesco004@gmail.com}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
       - uploads:/app/uploads
 
