@@ -44,7 +44,7 @@
         <button type="button" class="auth-close" id="authClose" aria-label="Chiudi">×</button>
         <p class="kicker">Corner Run Club</p>
         <h2 id="authTitle">Login</h2>
-        <p class="meta">Accedi o registrati. Poi entri nella tua area con storico corse, QR e PDF.</p>
+        <p class="meta">Accedi o registrati. Resta sulla home: l'area con storico, QR e PDF la apri quando vuoi.</p>
         <div class="auth-tabs">
           <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
           <button type="button" class="auth-tab" data-mode="register">Registrati</button>
@@ -117,9 +117,16 @@
     document.body.classList.remove("auth-open");
   }
 
-  function goArea(token) {
+  function afterAuth(token) {
     if (token) localStorage.setItem(TOKEN_KEY, token);
-    window.location.href = AREA_URL;
+    closePanel();
+    if (typeof window.CornerRunClubOnAuth === "function") {
+      Promise.resolve(window.CornerRunClubOnAuth(token)).catch(() => {});
+      return;
+    }
+    if (/run-club-area\.html(?:$|\?)/.test(location.pathname + location.search)) {
+      window.location.href = AREA_URL;
+    }
   }
 
   function wire(root) {
@@ -144,7 +151,7 @@
             password: document.getElementById("panelLoginPassword").value
           })
         });
-        goArea(body.token);
+        afterAuth(body.token);
       } catch (err) {
         status.textContent = err.message;
         status.className = "status error";
@@ -173,7 +180,7 @@
             password: document.getElementById("panelRegPassword").value
           })
         });
-        goArea(body.token);
+        afterAuth(body.token);
       } catch (err) {
         status.textContent = err.message;
         status.className = "status error";
@@ -201,12 +208,14 @@
                 method: "POST",
                 body: JSON.stringify({ credential: response.credential })
               });
-              goArea(body.token);
+              afterAuth(body.token);
             } catch (err) {
-              const status = document.getElementById("panelLoginStatus");
-              status.textContent = err.message;
-              status.className = "status error";
               setMode("login");
+              const status = document.getElementById("panelLoginStatus");
+              if (status) {
+                status.textContent = err.message;
+                status.className = "status error";
+              }
             }
           }
         });
