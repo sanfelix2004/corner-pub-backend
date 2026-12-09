@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club.css?v=9" />
+  <link rel="stylesheet" href="css/run-club.css?v=10" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -27,7 +27,8 @@
         <a href="index.html">Corner Pub</a>
         <a href="run-club.html#uscite">Uscite</a>
         <a href="regolamento-run-club.html">Regolamento</a>
-        <button type="button" class="nav-login" data-open-auth="login">Login</button>
+        <button type="button" class="nav-login" id="navLoginBtn" data-open-auth="login">Login</button>
+        <a class="nav-login" id="navAreaBtn" href="run-club-area.html" hidden>La mia area</a>
       </nav>
     </header>
     <div class="wrap hero">
@@ -69,7 +70,8 @@
         <form id="joinForm">
           <h2 id="formTitle">Iscrizione</h2>
           <p id="formStatus" class="status" role="status"></p>
-          <div class="form-grid">
+          <p id="loggedInBanner" class="meta" hidden>Stai prenotando come <strong id="loggedInName"></strong>. Usiamo i dati del tuo account.</p>
+          <div class="form-grid" id="joinPersonalFields">
             <div>
               <label for="name">Nome</label>
               <input id="name" name="name" autocomplete="given-name" required maxlength="60" />
@@ -86,7 +88,13 @@
               <label for="phone">Telefono</label>
               <input id="phone" name="phone" inputmode="numeric" autocomplete="tel" required placeholder="3331234567" />
             </div>
-            <div>
+            <div class="span-2" id="joinPasswordWrap">
+              <label for="password">Password area personale (facoltativa, min. 8)</label>
+              <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Per rivedere QR e storico corse" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="span-2">
               <label for="pace">Fascia di passo</label>
               <select id="pace" name="paceCategory" required>
                 <option value="">Scegli</option>
@@ -94,10 +102,6 @@
                 <option>Medio 5:00/km</option>
                 <option>Veloce 4:15/km</option>
               </select>
-            </div>
-            <div class="span-2">
-              <label for="password">Password area personale (facoltativa, min. 8)</label>
-              <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Per rivedere QR e storico corse" />
             </div>
             <div class="span-2">
               <label for="note">Note (facoltative)</label>
@@ -151,7 +155,7 @@
     <p>Corner Run Club del Corner S.n.c., Piazza Duomo 58, Giovinazzo. Le iscrizioni stanno su <a href="https://cornerpubgiovinazzo.com">cornerpubgiovinazzo.com</a>.</p>
     <p><a href="mailto:cornersnc@gmail.com">cornersnc@gmail.com</a> · <button type="button" class="linkish" data-open-auth="login">Login</button> · <a href="regolamento-run-club.html">Regolamento</a> · <a href="privacy.html">Privacy</a> · <a href="run-club-login.html">Staff</a></p>
   </footer>
-  <script src="js/run-club-auth-panel.js?v=2"></script>
-  <script src="js/run-club.js?v=8"></script>
+  <script src="js/run-club-auth-panel.js?v=3"></script>
+  <script src="js/run-club.js?v=9"></script>
 </body>
 </html>

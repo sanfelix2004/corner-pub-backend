@@ -1,4 +1,5 @@
-const state = { events: [], pass: null };
+const state = { events: [], pass: null, account: null };
+const TOKEN_KEY = "crc_runner_token";
 
 const eventsEl = document.getElementById("events");
 const formPanel = document.getElementById("formPanel");
@@ -6,6 +7,9 @@ const form = document.getElementById("joinForm");
 const formTitle = document.getElementById("formTitle");
 const formStatus = document.getElementById("formStatus");
 const passPanel = document.getElementById("passPanel");
+const loggedInBanner = document.getElementById("loggedInBanner");
+const joinPersonalFields = document.getElementById("joinPersonalFields");
+const joinPasswordWrap = document.getElementById("joinPasswordWrap");
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -66,6 +70,44 @@ function renderEvents() {
   }).join("");
 }
 
+function applyAccountToForm() {
+  const account = state.account;
+  const loggedIn = Boolean(account);
+  if (loggedInBanner) loggedInBanner.hidden = !loggedIn;
+  if (joinPasswordWrap) joinPasswordWrap.hidden = loggedIn;
+  const nameWrap = form.name.closest("div");
+  const surnameWrap = form.surname.closest("div");
+  const emailWrap = form.email.closest("div");
+  const phoneWrap = form.phone.closest("div");
+  if (loggedIn) {
+    document.getElementById("loggedInName").textContent =
+      ((account.name || "") + " " + (account.surname || "")).trim() || account.email || "il tuo account";
+    form.name.value = account.name || "";
+    form.surname.value = account.surname || "";
+    form.email.value = account.email || "";
+    form.phone.value = account.phone || "";
+    form.password.value = "";
+    const needPhone = !(account.phone && String(account.phone).replace(/\D/g, "").length >= 8);
+    form.name.readOnly = true;
+    form.surname.readOnly = true;
+    form.email.readOnly = true;
+    form.phone.readOnly = !needPhone;
+    if (nameWrap) nameWrap.hidden = true;
+    if (surnameWrap) surnameWrap.hidden = true;
+    if (emailWrap) emailWrap.hidden = true;
+    if (phoneWrap) phoneWrap.hidden = !needPhone;
+  } else {
+    ["name", "surname", "email", "phone"].forEach((field) => {
+      form[field].readOnly = false;
+      form[field].value = "";
+    });
+    if (nameWrap) nameWrap.hidden = false;
+    if (surnameWrap) surnameWrap.hidden = false;
+    if (emailWrap) emailWrap.hidden = false;
+    if (phoneWrap) phoneWrap.hidden = false;
+  }
+}
+
 function openForm(event) {
   form.dataset.eventId = event.id;
   formTitle.textContent = event.titolo;
@@ -75,6 +117,9 @@ function openForm(event) {
   passPanel.hidden = true;
   formPanel.hidden = false;
   form.querySelectorAll("input[type=checkbox]").forEach((box) => { box.checked = false; });
+  form.paceCategory.value = "";
+  form.note.value = "";
+  applyAccountToForm();
   formPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -111,16 +156,17 @@ eventsEl.addEventListener("click", (event) => {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(form);
-  const phone = String(data.get("phone") || "").replace(/\D/g, "");
+  const account = state.account;
+  const phone = String((account && account.phone) || data.get("phone") || "").replace(/\D/g, "");
   const password = String(data.get("password") || "");
   const payload = {
-    name: String(data.get("name") || "").trim(),
-    surname: String(data.get("surname") || "").trim(),
+    name: String((account && account.name) || data.get("name") || "").trim(),
+    surname: String((account && account.surname) || data.get("surname") || "").trim(),
     phone,
-    email: String(data.get("email") || "").trim(),
+    email: String((account && account.email) || data.get("email") || "").trim(),
     paceCategory: String(data.get("paceCategory") || ""),
     note: String(data.get("note") || "").trim(),
-    password: password.length >= 8 ? password : undefined,
+    password: account ? undefined : (password.length >= 8 ? password : undefined),
     partecipanti: 1,
     privacyAccepted: form.privacy.checked,
     rulesAccepted: form.rules.checked,
@@ -156,9 +202,10 @@ form.addEventListener("submit", async (event) => {
       eventTitle: selected ? selected.titolo : "",
       when: selected ? fmt(selected.data) : "",
       phone,
-      hasAccount: Boolean(body.accountToken)
+      hasAccount: Boolean(body.accountToken || state.account)
     });
     form.reset();
+    applyAccountToForm();
     loadEvents();
   } catch (err) {
     formStatus.textContent = err.message;
@@ -202,12 +249,41 @@ async function loadEvents() {
   }
 }
 
+async function loadAccount() {
+  const token = localStorage.getItem(TOKEN_KEY) || "";
+  const navLogin = document.getElementById("navLoginBtn");
+  const navArea = document.getElementById("navAreaBtn");
+  if (!token) {
+    state.account = null;
+    if (navLogin) navLogin.hidden = false;
+    if (navArea) navArea.hidden = true;
+    return;
+  }
+  try {
+    const res = await fetch("/api/run-club/me", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json", "X-Runner-Token": token }
+    });
+    if (!res.ok) throw new Error("no session");
+    state.account = await res.json();
+    if (navLogin) navLogin.hidden = true;
+    if (navArea) navArea.hidden = false;
+  } catch (err) {
+    localStorage.removeItem(TOKEN_KEY);
+    state.account = null;
+    if (navLogin) navLogin.hidden = false;
+    if (navArea) navArea.hidden = true;
+  }
+}
+
 const saved = sessionStorage.getItem("crc-pass");
 if (saved) {
   try { showPass(JSON.parse(saved)); } catch (e) { sessionStorage.removeItem("crc-pass"); }
 }
-loadEvents();
-loadSponsors();
+loadAccount().then(() => {
+  loadEvents();
+  loadSponsors();
+});
 
 async function loadSponsors() {
   const section = document.getElementById("sponsors");

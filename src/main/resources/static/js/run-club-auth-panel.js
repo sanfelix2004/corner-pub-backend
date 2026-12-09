@@ -85,13 +85,17 @@
     document.querySelectorAll("#authOverlay .auth-tab").forEach((tab) => {
       tab.classList.toggle("active", tab.dataset.mode === (login ? "login" : "register"));
     });
-    document.getElementById("panelLoginForm").classList.toggle("hidden", !login);
-    document.getElementById("panelRegisterForm").classList.toggle("hidden", login);
+    const loginForm = document.getElementById("panelLoginForm");
+    const registerForm = document.getElementById("panelRegisterForm");
+    loginForm.classList.toggle("hidden", !login);
+    registerForm.classList.toggle("hidden", login);
+    loginForm.hidden = !login;
+    registerForm.hidden = login;
     document.getElementById("authTitle").textContent = login ? "Login · Accedi" : "Registrati";
     const label = document.getElementById("panelGoogleLabel");
     if (label) label.textContent = login ? "Accedi con Google" : "Registrati con Google";
     const orLabel = document.getElementById("panelOrLabel");
-    if (orLabel) orLabel.textContent = login ? "oppure con email e password" : "oppure completa i dati";
+    if (orLabel) orLabel.textContent = login ? "oppure con email e password" : "oppure completa i tuoi dati";
   }
 
   function openPanel(mode) {
