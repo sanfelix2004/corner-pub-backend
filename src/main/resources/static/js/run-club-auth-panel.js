@@ -49,6 +49,11 @@
           <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
           <button type="button" class="auth-tab" data-mode="register">Registrati</button>
         </div>
+        <div id="panelGoogleBox" class="google-box google-top hidden">
+          <div id="panelGoogleButton"></div>
+          <p class="meta" id="panelGoogleLabel">Accedi con Google</p>
+        </div>
+        <p class="auth-or" id="panelOrLabel">oppure con email</p>
         <form id="panelLoginForm" class="simple-form">
           <label for="panelLoginEmail">Email</label>
           <input id="panelLoginEmail" type="email" required autocomplete="email" />
@@ -69,10 +74,6 @@
           <p id="panelRegStatus" class="status" role="status"></p>
           <button class="btn" type="submit">Registrati</button>
         </form>
-        <div id="panelGoogleBox" class="google-box hidden">
-          <p class="meta" id="panelGoogleLabel">oppure Accedi con Google</p>
-          <div id="panelGoogleButton"></div>
-        </div>
       </div>`;
     document.body.appendChild(root);
     wire(root);
@@ -88,7 +89,9 @@
     document.getElementById("panelRegisterForm").classList.toggle("hidden", login);
     document.getElementById("authTitle").textContent = login ? "Login · Accedi" : "Registrati";
     const label = document.getElementById("panelGoogleLabel");
-    if (label) label.textContent = login ? "oppure Accedi con Google" : "oppure Registrati con Google";
+    if (label) label.textContent = login ? "Accedi con Google" : "Registrati con Google";
+    const orLabel = document.getElementById("panelOrLabel");
+    if (orLabel) orLabel.textContent = login ? "oppure con email e password" : "oppure completa i dati";
   }
 
   function openPanel(mode) {

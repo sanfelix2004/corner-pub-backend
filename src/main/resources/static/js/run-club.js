@@ -6,9 +6,6 @@ const form = document.getElementById("joinForm");
 const formTitle = document.getElementById("formTitle");
 const formStatus = document.getElementById("formStatus");
 const passPanel = document.getElementById("passPanel");
-const recoverForm = document.getElementById("recoverForm");
-const recoverEvent = document.getElementById("recoverEvent");
-const recoverStatus = document.getElementById("recoverStatus");
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -47,7 +44,6 @@ function eventById(id) {
 function renderEvents() {
   if (!state.events.length) {
     eventsEl.innerHTML = "<article class='card'><strong>Nessuna uscita in programma</strong><p class='meta'>Quando il Corner pubblica la prossima corsa, la trovi qui. Nel frattempo passa dal pub in Piazza Duomo 58.</p></article>";
-    recoverEvent.innerHTML = "<option value=''>Nessuna uscita</option>";
     return;
   }
   eventsEl.innerHTML = state.events.map((event) => {
@@ -68,9 +64,6 @@ function renderEvents() {
       </div>
     </article>`;
   }).join("");
-  recoverEvent.innerHTML = state.events.map((event) =>
-    `<option value="${event.id}">${esc(event.titolo)} · ${esc(fmt(event.data))}</option>`
-  ).join("");
 }
 
 function openForm(event) {
@@ -195,39 +188,6 @@ document.getElementById("cancelPass").addEventListener("click", async () => {
   passPanel.hidden = true;
   formPanel.hidden = true;
   loadEvents();
-});
-
-recoverForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = new FormData(recoverForm);
-  recoverStatus.textContent = "Cerco il pass…";
-  recoverStatus.className = "status";
-  const res = await fetch("/api/run-club/tickets/recover", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({
-      eventId: Number(data.get("eventId")),
-      phone: String(data.get("phone") || "")
-    })
-  });
-  const body = await readBody(res);
-  if (!res.ok) {
-    recoverStatus.textContent = body.error || "Pass non trovato";
-    recoverStatus.className = "status error";
-    return;
-  }
-  const selected = eventById(body.eventId);
-  recoverStatus.textContent = "Pass trovato.";
-  recoverStatus.className = "status ok";
-  showPass({
-    ticketCode: body.ticketCode,
-    name: body.name,
-    surname: body.surname,
-    eventId: body.eventId,
-    eventTitle: body.eventTitle,
-    when: selected ? fmt(selected.data) : "",
-    phone: String(data.get("phone") || "").replace(/\D/g, "")
-  });
 });
 
 async function loadEvents() {

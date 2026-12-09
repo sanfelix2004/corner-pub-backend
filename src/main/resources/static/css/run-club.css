@@ -166,13 +166,40 @@ button, input, textarea, select { font: inherit; }
 .auth-panel .simple-form .btn { margin-top: 16px; width: 100%; }
 
 .auth-panel .google-box {
-  margin-top: 16px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(76, 16, 25, 0.12);
   text-align: center;
 }
 
-.auth-panel .google-box .meta { margin-bottom: 10px; }
+.auth-panel .google-box.google-top {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-panel .google-box .meta {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+
+.auth-panel .auth-or {
+  margin: 16px 0 4px;
+  text-align: center;
+  font-weight: 700;
+  color: #5a463f;
+  position: relative;
+}
+
+.auth-panel .auth-or::before,
+.auth-panel .auth-or::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 28%;
+  height: 1px;
+  background: rgba(76, 16, 25, 0.16);
+}
+
+.auth-panel .auth-or::before { left: 0; }
+.auth-panel .auth-or::after { right: 0; }
 
 body.auth-open { overflow: hidden; }
 
