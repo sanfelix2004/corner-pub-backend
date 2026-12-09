@@ -91,6 +91,7 @@ public class RunnerAccountService {
             request.setName(name);
             request.setSurname(surname);
             request.setPhone(phone);
+            request.setPrivacyAccepted(true);
             return register(request);
         }
         if (account.getPasswordHash() == null || account.getPasswordHash().isBlank()) {
@@ -117,6 +118,9 @@ public class RunnerAccountService {
         String name = blankToNull(request == null ? null : request.getName());
         String surname = blankToNull(request == null ? null : request.getSurname());
         String phone = digits(request == null ? null : request.getPhone());
+        if (request == null || !Boolean.TRUE.equals(request.getPrivacyAccepted())) {
+            throw new CornerPubException("Per registrarti accetta l'informativa privacy.");
+        }
         if (email == null) {
             throw new CornerPubException("L'email è obbligatoria.");
         }
@@ -201,6 +205,9 @@ public class RunnerAccountService {
             account = accountRepository.findByEmailIgnoreCase(email).orElse(null);
         }
         if (account == null) {
+            if (!Boolean.TRUE.equals(request.getPrivacyAccepted())) {
+                throw new CornerPubException("Per creare l'account con Google accetta prima l'informativa privacy.");
+            }
             account = new RunnerAccount();
             account.setEmail(email);
             account.setName(given);

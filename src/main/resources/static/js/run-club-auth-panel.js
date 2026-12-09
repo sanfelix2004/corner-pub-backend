@@ -53,6 +53,10 @@
           <div id="panelGoogleButton"></div>
           <p class="meta" id="panelGoogleLabel">Accedi con Google</p>
         </div>
+        <label class="check auth-privacy" id="panelPrivacyWrap" hidden>
+          <input type="checkbox" id="panelPrivacyAccepted" />
+          <span>Ho letto e accetto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e il <a href="regolamento-run-club.html" target="_blank" rel="noopener">regolamento</a> per creare l'account.</span>
+        </label>
         <p class="auth-or" id="panelOrLabel">oppure con email</p>
         <form id="panelLoginForm" class="simple-form">
           <label for="panelLoginEmail">Email</label>
@@ -95,11 +99,18 @@
     });
     setFormEnabled(document.getElementById("panelLoginForm"), login);
     setFormEnabled(document.getElementById("panelRegisterForm"), !login);
+    const privacyWrap = document.getElementById("panelPrivacyWrap");
+    if (privacyWrap) privacyWrap.hidden = login;
     document.getElementById("authTitle").textContent = login ? "Login · Accedi" : "Registrati";
     const label = document.getElementById("panelGoogleLabel");
     if (label) label.textContent = login ? "Accedi con Google" : "Registrati con Google";
     const orLabel = document.getElementById("panelOrLabel");
     if (orLabel) orLabel.textContent = login ? "oppure con email e password" : "oppure completa i tuoi dati";
+  }
+
+  function privacyAccepted() {
+    const box = document.getElementById("panelPrivacyAccepted");
+    return Boolean(box && box.checked);
   }
 
   function openPanel(mode) {
@@ -163,6 +174,11 @@
       const status = document.getElementById("panelRegStatus");
       status.textContent = "Registrazione…";
       status.className = "status";
+      if (!privacyAccepted()) {
+        status.textContent = "Accetta informativa privacy e regolamento.";
+        status.className = "status error";
+        return;
+      }
       const names = splitFullName(document.getElementById("panelRegFullName").value);
       if (!names.name || !names.surname) {
         status.textContent = "Inserisci nome e cognome.";
@@ -177,7 +193,8 @@
             surname: names.surname,
             email: document.getElementById("panelRegEmail").value.trim(),
             phone: document.getElementById("panelRegPhone").value.trim(),
-            password: document.getElementById("panelRegPassword").value
+            password: document.getElementById("panelRegPassword").value,
+            privacyAccepted: true
           })
         });
         afterAuth(body.token);
@@ -204,16 +221,39 @@
           client_id: providers.googleClientId,
           callback: async (response) => {
             try {
+              const registerMode = document.querySelector("#authOverlay .auth-tab[data-mode='register']")?.classList.contains("active");
+              if (registerMode && !privacyAccepted()) {
+                setMode("register");
+                const status = document.getElementById("panelRegStatus");
+                if (status) {
+                  status.textContent = "Spunta privacy e regolamento prima di continuare con Google.";
+                  status.className = "status error";
+                }
+                return;
+              }
               const body = await api("/api/run-club/auth/google", {
                 method: "POST",
-                body: JSON.stringify({ credential: response.credential })
+                body: JSON.stringify({
+                  credential: response.credential,
+                  privacyAccepted: registerMode ? true : undefined
+                })
               });
               afterAuth(body.token);
             } catch (err) {
+              const msg = err.message || "";
+              if (/privacy/i.test(msg)) {
+                setMode("register");
+                const status = document.getElementById("panelRegStatus");
+                if (status) {
+                  status.textContent = msg;
+                  status.className = "status error";
+                }
+                return;
+              }
               setMode("login");
               const status = document.getElementById("panelLoginStatus");
               if (status) {
-                status.textContent = err.message;
+                status.textContent = msg;
                 status.className = "status error";
               }
             }
