@@ -94,11 +94,13 @@ function showPass(pass) {
   document.getElementById("passCode").textContent = pass.ticketCode;
   document.getElementById("passPdf").href = "/api/run-club/tickets/" + encodeURIComponent(pass.ticketCode) + "/pdf";
   const areaLink = document.getElementById("passArea");
+  const regBtn = document.getElementById("passRegister");
   if (areaLink) {
-    areaLink.hidden = false;
-    areaLink.textContent = pass.hasAccount
-      ? "Apri la mia area"
-      : "Registrati nella mia area";
+    areaLink.hidden = !pass.hasAccount;
+    areaLink.textContent = "La mia area";
+  }
+  if (regBtn) {
+    regBtn.hidden = Boolean(pass.hasAccount);
   }
   form.hidden = true;
   passPanel.hidden = false;

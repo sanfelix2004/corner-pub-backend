@@ -1,13 +1,8 @@
 const TOKEN_KEY = "crc_runner_token";
-const authPanel = document.getElementById("authPanel");
-const homePanel = document.getElementById("homePanel");
 const logoutBtn = document.getElementById("logoutBtn");
-const loginForm = document.getElementById("loginForm");
-const registerForm = document.getElementById("registerForm");
 const runsEl = document.getElementById("runs");
 let token = localStorage.getItem(TOKEN_KEY) || "";
 let account = null;
-let googleClientId = null;
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -41,6 +36,10 @@ function saveToken(value) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+function goLogin() {
+  window.location.href = "run-club.html?login=1";
+}
+
 async function api(url, options = {}) {
   const headers = {
     Accept: "application/json",
@@ -54,16 +53,13 @@ async function api(url, options = {}) {
     headers
   });
   const body = await readBody(res);
+  if (res.status === 401) {
+    saveToken("");
+    goLogin();
+    throw new Error("Sessione scaduta");
+  }
   if (!res.ok) throw new Error(body.error || "Operazione non riuscita");
   return body;
-}
-
-function showAuth() {
-  authPanel.hidden = false;
-  homePanel.hidden = true;
-  logoutBtn.hidden = true;
-  const nav = document.getElementById("navAreaLink");
-  if (nav) nav.hidden = false;
 }
 
 function splitFullName(value) {
@@ -74,11 +70,6 @@ function splitFullName(value) {
 }
 
 function showHome() {
-  authPanel.hidden = true;
-  homePanel.hidden = false;
-  logoutBtn.hidden = false;
-  const nav = document.getElementById("navAreaLink");
-  if (nav) nav.hidden = true;
   const fullName = ((account.name || "") + " " + (account.surname || "")).trim();
   document.getElementById("helloName").textContent = fullName || "Runner";
   document.getElementById("helloEmail").textContent = account.email || "";
@@ -87,16 +78,6 @@ function showHome() {
   document.getElementById("profEmail").value = account.email || "";
   document.getElementById("profPassword").value = "";
 }
-
-document.querySelectorAll(".auth-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".auth-tab").forEach((el) => el.classList.remove("active"));
-    tab.classList.add("active");
-    const register = tab.dataset.mode === "register";
-    loginForm.hidden = register;
-    registerForm.hidden = !register;
-  });
-});
 
 function paymentLabel(status) {
   if (status === "PAID") return "Pagato";
@@ -158,61 +139,6 @@ async function loadMe() {
   renderRuns(rows);
 }
 
-async function afterAuth(body) {
-  if (body.token) saveToken(body.token);
-  account = body.account;
-  await loadMe();
-}
-
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const status = document.getElementById("loginStatus");
-  status.textContent = "Accesso…";
-  status.className = "status";
-  try {
-    const body = await api("/api/run-club/auth/login", {
-      method: "POST",
-      body: JSON.stringify({
-        email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPassword").value
-      })
-    });
-    await afterAuth(body);
-  } catch (err) {
-    status.textContent = err.message;
-    status.className = "status error";
-  }
-});
-
-registerForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const status = document.getElementById("regStatus");
-  status.textContent = "Creazione account…";
-  status.className = "status";
-  const names = splitFullName(document.getElementById("regFullName").value);
-  if (!names.name || !names.surname) {
-    status.textContent = "Inserisci nome e cognome.";
-    status.className = "status error";
-    return;
-  }
-  try {
-    const body = await api("/api/run-club/auth/register", {
-      method: "POST",
-      body: JSON.stringify({
-        name: names.name,
-        surname: names.surname,
-        email: document.getElementById("regEmail").value.trim(),
-        phone: document.getElementById("regPhone").value.trim(),
-        password: document.getElementById("regPassword").value
-      })
-    });
-    await afterAuth(body);
-  } catch (err) {
-    status.textContent = err.message;
-    status.className = "status error";
-  }
-});
-
 document.getElementById("profileForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = document.getElementById("profStatus");
@@ -246,8 +172,7 @@ document.getElementById("profileForm").addEventListener("submit", async (event) 
 logoutBtn.addEventListener("click", async () => {
   try { await api("/api/run-club/auth/logout", { method: "POST", body: "{}" }); } catch (e) { /* ignore */ }
   saveToken("");
-  account = null;
-  showAuth();
+  goLogin();
 });
 
 runsEl.addEventListener("click", async (event) => {
@@ -275,54 +200,15 @@ runsEl.addEventListener("click", async (event) => {
   }
 });
 
-async function setupGoogle() {
-  const providers = await api("/api/run-club/auth/providers");
-  googleClientId = providers.googleClientId;
-  if (!providers.google || !googleClientId) return;
-  document.getElementById("googleBox").hidden = false;
-  const render = () => {
-    if (!window.google || !google.accounts || !google.accounts.id) {
-      setTimeout(render, 200);
-      return;
-    }
-    google.accounts.id.initialize({
-      client_id: googleClientId,
-      callback: async (response) => {
-        try {
-          const body = await api("/api/run-club/auth/google", {
-            method: "POST",
-            body: JSON.stringify({ credential: response.credential })
-          });
-          await afterAuth(body);
-        } catch (err) {
-          document.getElementById("loginStatus").textContent = err.message;
-          document.getElementById("loginStatus").className = "status error";
-        }
-      }
-    });
-    google.accounts.id.renderButton(document.getElementById("googleButton"), {
-      theme: "outline",
-      size: "large",
-      text: "continue_with",
-      shape: "pill",
-      width: 280
-    });
-  };
-  render();
-}
-
 (async function boot() {
-  try {
-    await setupGoogle();
-  } catch (e) { /* ignore */ }
   if (!token) {
-    showAuth();
+    goLogin();
     return;
   }
   try {
     await loadMe();
   } catch (err) {
     saveToken("");
-    showAuth();
+    goLogin();
   }
 })();

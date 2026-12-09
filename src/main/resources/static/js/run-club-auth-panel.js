@@ -1,0 +1,233 @@
+(function () {
+  const TOKEN_KEY = "crc_runner_token";
+  const AREA_URL = "run-club-area.html";
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function splitFullName(value) {
+    const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return { name: "", surname: "" };
+    if (parts.length === 1) return { name: parts[0], surname: parts[0] };
+    return { name: parts[0], surname: parts.slice(1).join(" ") };
+  }
+
+  async function readBody(res) {
+    const text = await res.text();
+    if (!text) return {};
+    try { return JSON.parse(text); } catch (e) { return { error: text.slice(0, 180) }; }
+  }
+
+  async function api(url, options = {}) {
+    const headers = {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    };
+    const res = await fetch(url, { credentials: "same-origin", ...options, headers });
+    const body = await readBody(res);
+    if (!res.ok) throw new Error(body.error || "Operazione non riuscita");
+    return body;
+  }
+
+  function ensurePanel() {
+    let root = document.getElementById("authOverlay");
+    if (root) return root;
+    root = document.createElement("div");
+    root.id = "authOverlay";
+    root.className = "auth-overlay hidden";
+    root.innerHTML = `
+      <div class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <button type="button" class="auth-close" id="authClose" aria-label="Chiudi">×</button>
+        <p class="kicker">Corner Run Club</p>
+        <h2 id="authTitle">Login</h2>
+        <p class="meta">Accedi o registrati. Poi entri nella tua area con storico corse, QR e PDF.</p>
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
+          <button type="button" class="auth-tab" data-mode="register">Registrati</button>
+        </div>
+        <form id="panelLoginForm" class="simple-form">
+          <label for="panelLoginEmail">Email</label>
+          <input id="panelLoginEmail" type="email" required autocomplete="email" />
+          <label for="panelLoginPassword">Password</label>
+          <input id="panelLoginPassword" type="password" required minlength="8" autocomplete="current-password" />
+          <p id="panelLoginStatus" class="status" role="status"></p>
+          <button class="btn" type="submit">Accedi</button>
+        </form>
+        <form id="panelRegisterForm" class="simple-form hidden">
+          <label for="panelRegFullName">Nome e cognome</label>
+          <input id="panelRegFullName" required maxlength="160" autocomplete="name" placeholder="Mario Rossi" />
+          <label for="panelRegPhone">Numero di telefono</label>
+          <input id="panelRegPhone" required inputmode="numeric" autocomplete="tel" placeholder="3331234567" />
+          <label for="panelRegEmail">Email</label>
+          <input id="panelRegEmail" type="email" required maxlength="180" autocomplete="email" />
+          <label for="panelRegPassword">Password</label>
+          <input id="panelRegPassword" type="password" required minlength="8" autocomplete="new-password" />
+          <p id="panelRegStatus" class="status" role="status"></p>
+          <button class="btn" type="submit">Registrati</button>
+        </form>
+        <div id="panelGoogleBox" class="google-box hidden">
+          <p class="meta" id="panelGoogleLabel">oppure Accedi con Google</p>
+          <div id="panelGoogleButton"></div>
+        </div>
+      </div>`;
+    document.body.appendChild(root);
+    wire(root);
+    return root;
+  }
+
+  function setMode(mode) {
+    const login = mode !== "register";
+    document.querySelectorAll("#authOverlay .auth-tab").forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.mode === (login ? "login" : "register"));
+    });
+    document.getElementById("panelLoginForm").classList.toggle("hidden", !login);
+    document.getElementById("panelRegisterForm").classList.toggle("hidden", login);
+    document.getElementById("authTitle").textContent = login ? "Login · Accedi" : "Registrati";
+    const label = document.getElementById("panelGoogleLabel");
+    if (label) label.textContent = login ? "oppure Accedi con Google" : "oppure Registrati con Google";
+  }
+
+  function openPanel(mode) {
+    const root = ensurePanel();
+    root.classList.remove("hidden");
+    document.body.classList.add("auth-open");
+    setMode(mode || "login");
+    setupGoogle();
+  }
+
+  function closePanel() {
+    const root = document.getElementById("authOverlay");
+    if (!root) return;
+    root.classList.add("hidden");
+    document.body.classList.remove("auth-open");
+  }
+
+  function goArea(token) {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    window.location.href = AREA_URL;
+  }
+
+  function wire(root) {
+    root.addEventListener("click", (event) => {
+      if (event.target === root) closePanel();
+    });
+    root.querySelector("#authClose").addEventListener("click", closePanel);
+    root.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => setMode(tab.dataset.mode));
+    });
+
+    root.querySelector("#panelLoginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = document.getElementById("panelLoginStatus");
+      status.textContent = "Accesso…";
+      status.className = "status";
+      try {
+        const body = await api("/api/run-club/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("panelLoginEmail").value.trim(),
+            password: document.getElementById("panelLoginPassword").value
+          })
+        });
+        goArea(body.token);
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = "status error";
+      }
+    });
+
+    root.querySelector("#panelRegisterForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = document.getElementById("panelRegStatus");
+      status.textContent = "Registrazione…";
+      status.className = "status";
+      const names = splitFullName(document.getElementById("panelRegFullName").value);
+      if (!names.name || !names.surname) {
+        status.textContent = "Inserisci nome e cognome.";
+        status.className = "status error";
+        return;
+      }
+      try {
+        const body = await api("/api/run-club/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            name: names.name,
+            surname: names.surname,
+            email: document.getElementById("panelRegEmail").value.trim(),
+            phone: document.getElementById("panelRegPhone").value.trim(),
+            password: document.getElementById("panelRegPassword").value
+          })
+        });
+        goArea(body.token);
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = "status error";
+      }
+    });
+  }
+
+  let googleReady = false;
+  async function setupGoogle() {
+    if (googleReady) return;
+    try {
+      const providers = await api("/api/run-club/auth/providers");
+      if (!providers.google || !providers.googleClientId) return;
+      document.getElementById("panelGoogleBox").classList.remove("hidden");
+      const render = () => {
+        if (!window.google || !google.accounts || !google.accounts.id) {
+          setTimeout(render, 200);
+          return;
+        }
+        google.accounts.id.initialize({
+          client_id: providers.googleClientId,
+          callback: async (response) => {
+            try {
+              const body = await api("/api/run-club/auth/google", {
+                method: "POST",
+                body: JSON.stringify({ credential: response.credential })
+              });
+              goArea(body.token);
+            } catch (err) {
+              const status = document.getElementById("panelLoginStatus");
+              status.textContent = err.message;
+              status.className = "status error";
+              setMode("login");
+            }
+          }
+        });
+        google.accounts.id.renderButton(document.getElementById("panelGoogleButton"), {
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "pill",
+          width: 280
+        });
+        googleReady = true;
+      };
+      render();
+    } catch (e) { /* ignore */ }
+  }
+
+  function bindTriggers() {
+    document.querySelectorAll("[data-open-auth]").forEach((el) => {
+      el.addEventListener("click", (event) => {
+        event.preventDefault();
+        openPanel(el.dataset.openAuth || "login");
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindTriggers();
+    const params = new URLSearchParams(location.search);
+    if (params.get("login") === "1" || location.hash === "#login") {
+      openPanel(params.get("mode") === "register" ? "register" : "login");
+    }
+  });
+
+  window.CornerRunClubAuth = { open: openPanel, close: closePanel };
+})();

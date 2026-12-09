@@ -79,10 +79,112 @@ button, input, textarea, select { font: inherit; }
 
 .top-links a:hover { color: var(--burgundy); }
 
-.top-links a.nav-login {
+.top-links a.nav-login,
+.top-links button.nav-login {
   border: 1.5px solid currentColor;
   border-radius: 999px;
   padding: 4px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(28, 20, 18, 0.55);
+}
+
+.auth-overlay.hidden { display: none; }
+
+.auth-panel {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: #fffaf3;
+  color: #1c1412;
+  border-radius: 18px;
+  border: 1px solid rgba(76, 16, 25, 0.16);
+  padding: 22px 20px 20px;
+  box-shadow: 0 20px 50px rgba(28, 20, 18, 0.28);
+}
+
+.auth-panel h2 {
+  margin: 0 0 6px;
+  font-family: Oswald, Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.auth-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: 0;
+  background: transparent;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #4c1019;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.auth-tab {
+  border: 1.5px solid rgba(76, 16, 25, 0.18);
+  background: transparent;
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: #7c1c2d;
+  border-color: #7c1c2d;
+  color: white;
+}
+
+.auth-panel .simple-form {
+  display: grid;
+  gap: 4px;
+}
+
+.auth-panel .simple-form label { margin-top: 12px; font-weight: 700; }
+.auth-panel .simple-form .btn { margin-top: 16px; width: 100%; }
+
+.auth-panel .google-box {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(76, 16, 25, 0.12);
+  text-align: center;
+}
+
+.auth-panel .google-box .meta { margin-bottom: 10px; }
+
+body.auth-open { overflow: hidden; }
+
+button.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .hero {
@@ -370,13 +472,15 @@ textarea { min-height: 84px; resize: vertical; }
 .film .brand,
 .film .brand small,
 .film .top-links a,
+.film .top-links button.nav-login,
 .film .kicker,
 .film h1,
 .film .lede {
   color: white;
 }
 
-.film .top-links a:hover { color: #f3d48a; }
+.film .top-links a:hover,
+.film .top-links button.nav-login:hover { color: #f3d48a; }
 
 .film .btn.secondary {
   color: white;

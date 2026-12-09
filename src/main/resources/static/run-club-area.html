@@ -4,14 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#7c1c2d" />
-  <title>Area personale · Corner Run Club</title>
+  <title>La mia area · Corner Run Club</title>
   <link rel="icon" href="images/favicon.ico?v=2" sizes="any" />
   <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club.css?v=7" />
-  <link rel="stylesheet" href="css/run-club-area.css?v=3" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="css/run-club.css?v=8" />
+  <link rel="stylesheet" href="css/run-club-area.css?v=4" />
 </head>
 <body class="area-body">
   <header class="area-top wrap">
@@ -19,51 +18,14 @@
     <nav class="top-links">
       <a href="run-club.html">Uscite</a>
       <a href="regolamento-run-club.html">Regolamento</a>
-      <a class="nav-login" href="run-club-area.html" id="navAreaLink">Login · Accedi alla mia area</a>
-      <button type="button" class="linkish" id="logoutBtn" hidden>Esci</button>
+      <button type="button" class="linkish" id="logoutBtn">Esci</button>
     </nav>
   </header>
 
   <main class="wrap area-main">
-    <section id="authPanel" class="panel area-panel" hidden>
-      <h1>Login · La mia area</h1>
-      <p class="meta">Registrati o accedi per vedere i tuoi dati, lo storico delle corse, il QR e il PDF del pass.</p>
-      <div class="auth-tabs">
-        <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
-        <button type="button" class="auth-tab" data-mode="register">Registrati</button>
-      </div>
-
-      <form id="loginForm" class="simple-form">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" required autocomplete="email" />
-        <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" required autocomplete="current-password" minlength="8" />
-        <p id="loginStatus" class="status" role="status"></p>
-        <button class="btn" type="submit">Entra</button>
-      </form>
-
-      <form id="registerForm" class="simple-form" hidden>
-        <label for="regFullName">Nome e cognome</label>
-        <input id="regFullName" required maxlength="160" autocomplete="name" placeholder="Mario Rossi" />
-        <label for="regPhone">Numero di telefono</label>
-        <input id="regPhone" required inputmode="numeric" autocomplete="tel" placeholder="3331234567" />
-        <label for="regEmail">Email</label>
-        <input id="regEmail" type="email" required maxlength="180" autocomplete="email" />
-        <label for="regPassword">Password</label>
-        <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" />
-        <p id="regStatus" class="status" role="status"></p>
-        <button class="btn" type="submit">Registrati</button>
-      </form>
-
-      <div id="googleBox" class="google-box" hidden>
-        <p class="meta">oppure</p>
-        <div id="googleButton"></div>
-      </div>
-    </section>
-
-    <section id="homePanel" class="area-home" hidden>
+    <section id="homePanel" class="area-home">
       <div class="panel area-panel">
-        <p class="kicker">Ciao</p>
+        <p class="kicker">La mia area</p>
         <h1 id="helloName">Runner</h1>
         <p class="meta" id="helloEmail"></p>
         <form id="profileForm" class="simple-form">
@@ -88,6 +50,6 @@
     </section>
   </main>
 
-  <script src="js/run-club-area.js?v=3"></script>
+  <script src="js/run-club-area.js?v=4"></script>
 </body>
 </html>
