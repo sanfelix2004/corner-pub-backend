@@ -79,6 +79,12 @@ button, input, textarea, select { font: inherit; }
 
 .top-links a:hover { color: var(--burgundy); }
 
+.top-links a.nav-login {
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
 .hero {
   display: grid;
   grid-template-columns: 280px 1fr;

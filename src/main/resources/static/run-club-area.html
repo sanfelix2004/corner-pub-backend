@@ -9,8 +9,8 @@
   <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club.css?v=6" />
-  <link rel="stylesheet" href="css/run-club-area.css?v=1" />
+  <link rel="stylesheet" href="css/run-club.css?v=7" />
+  <link rel="stylesheet" href="css/run-club-area.css?v=2" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="area-body">
@@ -19,17 +19,18 @@
     <nav class="top-links">
       <a href="run-club.html">Uscite</a>
       <a href="regolamento-run-club.html">Regolamento</a>
+      <a class="nav-login" href="run-club-area.html" id="navAreaLink">Login · Accedi alla mia area</a>
       <button type="button" class="linkish" id="logoutBtn" hidden>Esci</button>
     </nav>
   </header>
 
   <main class="wrap area-main">
     <section id="authPanel" class="panel area-panel" hidden>
-      <h1>La tua area</h1>
-      <p class="meta">Accedi per vedere le corse, il QR e scaricare il PDF del pass.</p>
+      <h1>Login · La mia area</h1>
+      <p class="meta">Registrati o accedi per vedere i tuoi dati, lo storico delle corse, il QR e il PDF del pass.</p>
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
-        <button type="button" class="auth-tab" data-mode="register">Crea account</button>
+        <button type="button" class="auth-tab" data-mode="register">Registrati</button>
       </div>
 
       <form id="loginForm" class="form-grid">
@@ -70,7 +71,7 @@
         </div>
         <div class="span-2">
           <p id="regStatus" class="status" role="status"></p>
-          <button class="btn" type="submit">Crea account</button>
+          <button class="btn" type="submit">Registrati</button>
         </div>
       </form>
 
@@ -117,6 +118,6 @@
     </section>
   </main>
 
-  <script src="js/run-club-area.js?v=1"></script>
+  <script src="js/run-club-area.js?v=2"></script>
 </body>
 </html>

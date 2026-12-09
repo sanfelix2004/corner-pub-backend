@@ -169,9 +169,12 @@ public class SecurityConfig {
                         public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         org.springframework.security.core.Authentication authentication)
                                         throws IOException, jakarta.servlet.ServletException {
-                                boolean admin = authentication.getAuthorities().stream()
-                                                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-                                if (!admin) {
+                                boolean runClubStaff = authentication.getAuthorities().stream()
+                                                .anyMatch(authority -> "ROLE_RUNCLUB".equals(authority.getAuthority()));
+                                boolean fromRunClubLogin = "1".equals(request.getParameter("runClubLogin"))
+                                                || refererContains(request, "run-club-login");
+                                // Login dalla pagina Run Club → sempre back office Run Club (mai admin.html del pub).
+                                if (runClubStaff || fromRunClubLogin) {
                                         clearAuthenticationAttributes(request);
                                         getRedirectStrategy().sendRedirect(request, response, "/run-club-admin.html");
                                         return;
@@ -182,6 +185,11 @@ public class SecurityConfig {
                 handler.setDefaultTargetUrl("/admin.html");
                 handler.setAlwaysUseDefaultTargetUrl(false);
                 return handler;
+        }
+
+        private static boolean refererContains(HttpServletRequest request, String needle) {
+                String referer = request.getHeader("Referer");
+                return referer != null && referer.contains(needle);
         }
 
         private AuthenticationFailureHandler loginFailureHandler() {
@@ -204,7 +212,8 @@ public class SecurityConfig {
 
         private static String failurePageFor(HttpServletRequest request) {
                 String referer = request.getHeader("Referer");
-                if (referer != null && referer.contains("run-club-login")) {
+                if ("1".equals(request.getParameter("runClubLogin"))
+                                || (referer != null && referer.contains("run-club-login"))) {
                         return "/run-club-login.html?error";
                 }
                 return "/login.html?error";

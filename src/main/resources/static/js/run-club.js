@@ -97,8 +97,8 @@ function showPass(pass) {
   if (areaLink) {
     areaLink.hidden = false;
     areaLink.textContent = pass.hasAccount
-      ? "Apri la tua area personale"
-      : "Crea l'area personale per lo storico";
+      ? "Apri la mia area"
+      : "Registrati nella mia area";
   }
   form.hidden = true;
   passPanel.hidden = false;

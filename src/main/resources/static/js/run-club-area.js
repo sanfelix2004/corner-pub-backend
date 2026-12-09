@@ -62,12 +62,16 @@ function showAuth() {
   authPanel.hidden = false;
   homePanel.hidden = true;
   logoutBtn.hidden = true;
+  const nav = document.getElementById("navAreaLink");
+  if (nav) nav.hidden = false;
 }
 
 function showHome() {
   authPanel.hidden = true;
   homePanel.hidden = false;
   logoutBtn.hidden = false;
+  const nav = document.getElementById("navAreaLink");
+  if (nav) nav.hidden = true;
   document.getElementById("helloName").textContent = (account.name || "") + " " + (account.surname || "");
   document.getElementById("helloEmail").textContent = account.email || "";
   document.getElementById("profName").value = account.name || "";
