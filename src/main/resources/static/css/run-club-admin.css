@@ -202,12 +202,18 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(76, 1
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .attendees-box { margin-top: 12px; }
 
-.scan-video {
+.scan-box {
+  margin-top: 12px;
   width: min(420px, 100%);
+}
+
+.scan-video {
+  width: 100%;
   border-radius: 12px;
   background: #1c1412;
-  max-height: 240px;
-  margin-top: 12px;
+  max-height: 320px;
+  object-fit: cover;
+  display: block;
 }
 
 .sponsor-row { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; margin-top: 12px; }

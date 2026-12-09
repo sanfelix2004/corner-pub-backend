@@ -5,12 +5,16 @@ const attendeesEl = document.getElementById("attendees");
 const detailTitle = document.getElementById("detailTitle");
 const checkinStatus = document.getElementById("checkinStatus");
 const scanVideo = document.getElementById("scanVideo");
+const scanCanvas = document.getElementById("scanCanvas");
+const scanBox = document.getElementById("scanBox");
 const attendeeEvent = document.getElementById("attendeeEvent");
 const editDialog = document.getElementById("editDialog");
 let events = [];
 let selectedId = null;
 let scanning = false;
 let stream = null;
+let scanTimer = null;
+let barcodeDetector = null;
 let editingRow = null;
 let attendeeRows = [];
 
@@ -443,46 +447,144 @@ document.getElementById("editForm").addEventListener("submit", async (event) => 
   }
 });
 
-async function startScan() {
-  if (!("BarcodeDetector" in window)) {
-    checkinStatus.textContent = "Questa fotocamera non legge i QR dal browser. Inserisci il codice a mano.";
-    checkinStatus.className = "status error";
-    return;
+async function openCamera() {
+  if (!window.isSecureContext) {
+    throw new Error("La fotocamera richiede HTTPS. Apri il sito da https://cornerpubgiovinazzo.com");
   }
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("Questo browser non espone la fotocamera. Digita il codice CRC a mano.");
+  }
+  const attempts = [
+    { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+    { audio: false, video: { facingMode: "environment" } },
+    { audio: false, video: { facingMode: "user" } },
+    { audio: false, video: true }
+  ];
+  let lastError = null;
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  const name = lastError && lastError.name ? lastError.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    throw new Error("Permesso fotocamera negato. Abilitalo nelle impostazioni del browser.");
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    throw new Error("Nessuna fotocamera trovata su questo dispositivo.");
+  }
+  throw new Error((lastError && lastError.message) || "Fotocamera non disponibile");
+}
+
+function onQrFound(raw) {
+  const code = String(raw || "").trim();
+  if (!code) return;
+  document.getElementById("checkinCode").value = code;
+  stopScan();
+  checkinStatus.textContent = "QR letto: " + code;
+  checkinStatus.className = "status ok";
+  submitCheckin("presente-incassa");
+}
+
+async function detectWithBarcode() {
+  if (!barcodeDetector || !scanning) return false;
+  try {
+    const codes = await barcodeDetector.detect(scanVideo);
+    if (codes && codes.length && codes[0].rawValue) {
+      onQrFound(codes[0].rawValue);
+      return true;
+    }
+  } catch (e) { /* frame non pronto */ }
+  return false;
+}
+
+function detectWithJsQr() {
+  if (!scanning || typeof jsQR !== "function") return false;
+  const width = scanVideo.videoWidth;
+  const height = scanVideo.videoHeight;
+  if (!width || !height) return false;
+  const ctx = scanCanvas.getContext("2d", { willReadFrequently: true });
+  scanCanvas.width = width;
+  scanCanvas.height = height;
+  ctx.drawImage(scanVideo, 0, 0, width, height);
+  const image = ctx.getImageData(0, 0, width, height);
+  const result = jsQR(image.data, width, height, { inversionAttempts: "attemptBoth" });
+  if (result && result.data) {
+    onQrFound(result.data);
+    return true;
+  }
+  return false;
+}
+
+async function scanLoop() {
+  if (!scanning) return;
+  if (await detectWithBarcode()) return;
+  if (detectWithJsQr()) return;
+  scanTimer = window.setTimeout(() => {
+    scanLoop().catch(() => {});
+  }, 180);
+}
+
+async function startScan() {
+  stopScan();
+  checkinStatus.textContent = "Apro la fotocamera…";
+  checkinStatus.className = "status";
+  if ("BarcodeDetector" in window) {
+    try {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      if (!formats || formats.includes("qr_code")) {
+        barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      }
+    } catch (e) {
+      barcodeDetector = null;
+    }
+  }
+  if (!barcodeDetector && typeof jsQR !== "function") {
+    throw new Error("Lettore QR non caricato. Ricarica la pagina o digita il codice a mano.");
+  }
+  stream = await openCamera();
   scanVideo.srcObject = stream;
-  scanVideo.classList.remove("hidden");
+  scanVideo.setAttribute("playsinline", "true");
+  scanVideo.muted = true;
+  scanBox.classList.remove("hidden");
   await scanVideo.play();
   scanning = true;
-  const detector = new BarcodeDetector({ formats: ["qr_code"] });
-  const tick = async () => {
-    if (!scanning) return;
-    try {
-      const codes = await detector.detect(scanVideo);
-      if (codes.length) {
-        document.getElementById("checkinCode").value = codes[0].rawValue || "";
-        stopScan();
-        submitCheckin("presente-incassa");
-        return;
-      }
-    } catch (e) { /* frame vuoto */ }
-    requestAnimationFrame(() => tick());
-  };
-  tick();
+  checkinStatus.textContent = "Inquadra il QR del pass…";
+  checkinStatus.className = "status";
+  scanLoop();
 }
 
 function stopScan() {
   scanning = false;
-  if (stream) stream.getTracks().forEach((track) => track.stop());
-  stream = null;
-  scanVideo.classList.add("hidden");
+  if (scanTimer) {
+    clearTimeout(scanTimer);
+    scanTimer = null;
+  }
+  if (stream) {
+    stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+  }
+  if (scanVideo) {
+    scanVideo.srcObject = null;
+  }
+  if (scanBox) scanBox.classList.add("hidden");
+  barcodeDetector = null;
 }
 
-document.getElementById("startScan").addEventListener("click", () => startScan().catch((err) => {
-  checkinStatus.textContent = err.message || "Fotocamera non disponibile";
-  checkinStatus.className = "status error";
-}));
-document.getElementById("stopScan").addEventListener("click", stopScan);
+document.getElementById("startScan").addEventListener("click", () => {
+  startScan().catch((err) => {
+    stopScan();
+    checkinStatus.textContent = err.message || "Fotocamera non disponibile";
+    checkinStatus.className = "status error";
+  });
+});
+document.getElementById("stopScan").addEventListener("click", () => {
+  stopScan();
+  checkinStatus.textContent = "Fotocamera chiusa.";
+  checkinStatus.className = "status";
+});
 
 fillForm(null);
 loadEvents().catch((err) => {
