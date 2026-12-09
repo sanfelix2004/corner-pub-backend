@@ -255,14 +255,24 @@ async function loadEvents() {
   }
 }
 
-async function loadAccount() {
-  const token = localStorage.getItem(TOKEN_KEY) || "";
+function syncAuthUi() {
+  const loggedIn = Boolean(state.account);
   const navLogin = document.getElementById("navLoginBtn");
   const navArea = document.getElementById("navAreaBtn");
+  const heroLogin = document.getElementById("heroLoginBtn");
+  const heroArea = document.getElementById("heroAreaBtn");
+  if (navLogin) navLogin.hidden = loggedIn;
+  if (navArea) navArea.hidden = !loggedIn;
+  if (heroLogin) heroLogin.hidden = loggedIn;
+  if (heroArea) heroArea.hidden = !loggedIn;
+  applyAccountToForm();
+}
+
+async function loadAccount() {
+  const token = localStorage.getItem(TOKEN_KEY) || "";
   if (!token) {
     state.account = null;
-    if (navLogin) navLogin.hidden = false;
-    if (navArea) navArea.hidden = true;
+    syncAuthUi();
     return;
   }
   try {
@@ -272,15 +282,17 @@ async function loadAccount() {
     });
     if (!res.ok) throw new Error("no session");
     state.account = await res.json();
-    if (navLogin) navLogin.hidden = true;
-    if (navArea) navArea.hidden = false;
+    syncAuthUi();
   } catch (err) {
     localStorage.removeItem(TOKEN_KEY);
     state.account = null;
-    if (navLogin) navLogin.hidden = false;
-    if (navArea) navArea.hidden = true;
+    syncAuthUi();
   }
 }
+
+window.CornerRunClubOnAuth = async function () {
+  await loadAccount();
+};
 
 const saved = sessionStorage.getItem("crc-pass");
 if (saved) {
