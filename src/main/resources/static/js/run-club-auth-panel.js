@@ -2,12 +2,6 @@
   const TOKEN_KEY = "crc_runner_token";
   const AREA_URL = "run-club-area.html";
 
-  function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[ch]));
-  }
-
   function splitFullName(value) {
     const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return { name: "", surname: "" };
@@ -49,14 +43,14 @@
           <button type="button" class="auth-tab active" data-mode="login">Accedi</button>
           <button type="button" class="auth-tab" data-mode="register">Registrati</button>
         </div>
-        <div id="panelGoogleBox" class="google-box google-top hidden">
-          <div id="panelGoogleButton"></div>
-          <p class="meta" id="panelGoogleLabel">Accedi con Google</p>
-        </div>
         <label class="check auth-privacy" id="panelPrivacyWrap" hidden>
           <input type="checkbox" id="panelPrivacyAccepted" />
           <span>Ho letto e accetto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a> e il <a href="regolamento-run-club.html" target="_blank" rel="noopener">regolamento</a> per creare l'account.</span>
         </label>
+        <div id="panelGoogleBox" class="google-box google-top hidden">
+          <div id="panelGoogleButton"></div>
+          <p class="meta" id="panelGoogleLabel">Accedi con Google</p>
+        </div>
         <p class="auth-or" id="panelOrLabel">oppure con email</p>
         <form id="panelLoginForm" class="simple-form">
           <label for="panelLoginEmail">Email</label>
@@ -84,12 +78,29 @@
     return root;
   }
 
+  function currentMode() {
+    const registerTab = document.querySelector("#authOverlay .auth-tab[data-mode='register']");
+    return registerTab && registerTab.classList.contains("active") ? "register" : "login";
+  }
+
   function setFormEnabled(form, enabled) {
     form.classList.toggle("hidden", !enabled);
     form.hidden = !enabled;
     form.querySelectorAll("input, button").forEach((el) => {
       el.disabled = !enabled;
     });
+  }
+
+  function privacyAccepted() {
+    const box = document.getElementById("panelPrivacyAccepted");
+    return Boolean(box && box.checked);
+  }
+
+  function syncGoogleGate() {
+    const box = document.getElementById("panelGoogleBox");
+    if (!box || box.classList.contains("hidden") || box.hidden) return;
+    const register = currentMode() === "register";
+    box.classList.toggle("google-blocked", register && !privacyAccepted());
   }
 
   function setMode(mode) {
@@ -106,11 +117,7 @@
     if (label) label.textContent = login ? "Accedi con Google" : "Registrati con Google";
     const orLabel = document.getElementById("panelOrLabel");
     if (orLabel) orLabel.textContent = login ? "oppure con email e password" : "oppure completa i tuoi dati";
-  }
-
-  function privacyAccepted() {
-    const box = document.getElementById("panelPrivacyAccepted");
-    return Boolean(box && box.checked);
+    syncGoogleGate();
   }
 
   function openPanel(mode) {
@@ -140,6 +147,18 @@
     }
   }
 
+  function showAuthError(message, preferRegister) {
+    if (preferRegister) setMode("register");
+    else setMode(currentMode());
+    const status = document.getElementById(preferRegister || currentMode() === "register"
+      ? "panelRegStatus"
+      : "panelLoginStatus");
+    if (status) {
+      status.textContent = message;
+      status.className = "status error";
+    }
+  }
+
   function wire(root) {
     root.addEventListener("click", (event) => {
       if (event.target === root) closePanel();
@@ -148,6 +167,8 @@
     root.querySelectorAll(".auth-tab").forEach((tab) => {
       tab.addEventListener("click", () => setMode(tab.dataset.mode));
     });
+    const privacyBox = root.querySelector("#panelPrivacyAccepted");
+    if (privacyBox) privacyBox.addEventListener("change", syncGoogleGate);
 
     root.querySelector("#panelLoginForm").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -207,11 +228,15 @@
 
   let googleReady = false;
   async function setupGoogle() {
-    if (googleReady) return;
+    if (googleReady) {
+      syncGoogleGate();
+      return;
+    }
     try {
       const providers = await api("/api/run-club/auth/providers");
       if (!providers.google || !providers.googleClientId) return;
       document.getElementById("panelGoogleBox").classList.remove("hidden");
+      syncGoogleGate();
       const render = () => {
         if (!window.google || !google.accounts || !google.accounts.id) {
           setTimeout(render, 200);
@@ -220,46 +245,36 @@
         google.accounts.id.initialize({
           client_id: providers.googleClientId,
           callback: async (response) => {
+            const registerMode = currentMode() === "register";
+            const accepted = privacyAccepted();
             try {
-              const registerMode = document.querySelector("#authOverlay .auth-tab[data-mode='register']")?.classList.contains("active");
-              if (registerMode && !privacyAccepted()) {
-                setMode("register");
-                const status = document.getElementById("panelRegStatus");
-                if (status) {
-                  status.textContent = "Spunta privacy e regolamento prima di continuare con Google.";
-                  status.className = "status error";
-                }
+              if (registerMode && !accepted) {
+                showAuthError("Spunta privacy e regolamento prima di continuare con Google.", true);
+                syncGoogleGate();
                 return;
               }
               const body = await api("/api/run-club/auth/google", {
                 method: "POST",
                 body: JSON.stringify({
                   credential: response.credential,
-                  privacyAccepted: registerMode ? true : undefined
+                  privacyAccepted: accepted || undefined
                 })
               });
               afterAuth(body.token);
             } catch (err) {
-              const msg = err.message || "";
+              const msg = err.message || "Accesso Google non riuscito";
               if (/privacy/i.test(msg)) {
-                setMode("register");
-                const status = document.getElementById("panelRegStatus");
-                if (status) {
-                  status.textContent = msg;
-                  status.className = "status error";
-                }
+                showAuthError(msg + " Spunta la casella e riprova con Google.", true);
+                syncGoogleGate();
                 return;
               }
-              setMode("login");
-              const status = document.getElementById("panelLoginStatus");
-              if (status) {
-                status.textContent = msg;
-                status.className = "status error";
-              }
+              showAuthError(msg, registerMode);
             }
           }
         });
-        google.accounts.id.renderButton(document.getElementById("panelGoogleButton"), {
+        const host = document.getElementById("panelGoogleButton");
+        host.innerHTML = "";
+        google.accounts.id.renderButton(host, {
           theme: "outline",
           size: "large",
           text: "continue_with",
@@ -267,6 +282,7 @@
           width: 280
         });
         googleReady = true;
+        syncGoogleGate();
       };
       render();
     } catch (e) { /* ignore */ }
