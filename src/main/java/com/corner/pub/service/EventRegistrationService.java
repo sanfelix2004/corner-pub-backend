@@ -299,6 +299,7 @@ public class EventRegistrationService {
     @Transactional(readOnly = true)
     public long getTotalePartecipantiByEventId(Long eventId) {
         return registrationRepository.findByEventId(eventId).stream()
+                .filter(this::isActivePubOrRunClub)
                 .mapToLong(EventRegistration::getPartecipanti)
                 .sum();
     }
@@ -308,9 +309,22 @@ public class EventRegistrationService {
         return registrationRepository.countByEventId(eventId);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Iscritti ancora rilevanti per l'evento. Per eventi pub (anche ricorrenti
+     * tipo All U Can Eat) nasconde le date già terminate così la lista si
+     * "resetta" dopo la fine dell'occorrenza.
+     */
+    @Transactional
     public List<EventRegistrationResponse> getRegistrationsByEventId(Long eventId) {
+        purgePastPubRegistrations();
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new CornerPubException("Evento non trovato"));
         List<EventRegistration> registrations = registrationRepository.findByEventId(eventId);
+        if (!event.isRunClub()) {
+            registrations = registrations.stream()
+                    .filter(r -> !isPastPubOccurrence(r))
+                    .collect(Collectors.toList());
+        }
         long totaleIscritti = registrations.stream().mapToLong(EventRegistration::getPartecipanti).sum();
         return registrations.stream()
                 .map(r -> toResponse(r, totaleIscritti))
@@ -319,18 +333,46 @@ public class EventRegistrationService {
 
     @Transactional(readOnly = true)
     public List<EventRegistrationResponse> getRegistrationsByPhone(String phone) {
-        List<EventRegistration> regs = registrationRepository.findByUser_Phone(phone);
+        List<EventRegistration> regs = registrationRepository.findByUser_Phone(phone).stream()
+                .filter(this::isActivePubOrRunClub)
+                .collect(Collectors.toList());
         long totaleIscritti = regs.stream().mapToLong(EventRegistration::getPartecipanti).sum();
         return regs.stream()
                 .map(r -> toResponse(r, totaleIscritti))
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<EventRegistrationResponse> getAllRegistrations() {
+        purgePastPubRegistrations();
         return registrationRepository.findAll().stream()
+                .filter(this::isActivePubOrRunClub)
                 .map(this::toResponse)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Elimina le iscrizioni pub legate a date già finite (dopo le 23:00 Europe/Rome
+     * del giorno dell'occorrenza, allineato a {@link RecurrenceSupport#upcoming}).
+     * Non tocca il Run Club.
+     *
+     * @return numero di registrazioni eliminate
+     */
+    @Transactional
+    public int purgePastPubRegistrations() {
+        LocalDateTime now = LocalDateTime.now(ROME);
+        LocalDate today = now.toLocalDate();
+        List<EventRegistration> candidates = registrationRepository
+                .findPubCandidatesForPastPurge(today, now);
+        List<EventRegistration> past = candidates.stream()
+                .filter(this::isPastPubOccurrence)
+                .collect(Collectors.toList());
+        if (past.isEmpty()) {
+            return 0;
+        }
+        registrationRepository.deleteAll(past);
+        registrationRepository.flush();
+        return past.size();
     }
 
     @Transactional(readOnly = true)
@@ -345,14 +387,28 @@ public class EventRegistrationService {
     }
 
     // -----------------------------
-    // MAPPING
+    // MAPPING / OCCURRENCE HELPERS
     // -----------------------------
     public EventRegistrationResponse toResponse(EventRegistration reg) {
-        long totalePartecipanti = registrationRepository.findByEventId(reg.getEvent().getId())
-                .stream()
+        long totalePartecipanti = activePartecipantiFor(reg);
+        return toResponse(reg, totalePartecipanti);
+    }
+
+    private long activePartecipantiFor(EventRegistration reg) {
+        if (reg.getEvent() == null) {
+            return reg.getPartecipanti();
+        }
+        Long eventId = reg.getEvent().getId();
+        LocalDate occ = effectiveOccurrence(reg);
+        if (!reg.getEvent().isRunClub() && occ != null) {
+            return registrationRepository
+                    .sumPartecipantiByEventIdAndOccurrenceDate(eventId, occ)
+                    .orElse(0L);
+        }
+        return registrationRepository.findByEventId(eventId).stream()
+                .filter(this::isActivePubOrRunClub)
                 .mapToLong(EventRegistration::getPartecipanti)
                 .sum();
-        return toResponse(reg, totalePartecipanti);
     }
 
     private EventRegistrationResponse toResponse(EventRegistration reg, long totalePartecipanti) {
@@ -386,6 +442,8 @@ public class EventRegistrationService {
         resp.setPaceCategory(reg.getPaceCategory());
         resp.setPaymentStatus(reg.getPaymentStatus());
         resp.setPaidAt(reg.getPaidAt());
+        resp.setOccurrenceDate(reg.getOccurrenceDate());
+        resp.setOccurrenceTime(reg.getOccurrenceTime());
 
         if (userResponse != null) {
             resp.setName(userResponse.getName());
@@ -394,6 +452,44 @@ public class EventRegistrationService {
         }
 
         return resp;
+    }
+
+    private boolean isActivePubOrRunClub(EventRegistration reg) {
+        Event event = reg.getEvent();
+        if (event != null && event.isRunClub()) {
+            return true;
+        }
+        return !isPastPubOccurrence(reg);
+    }
+
+    /**
+     * Un'occorrenza pub è terminata dopo le 23:00 (Europe/Rome) del giorno
+     * di occurrence_date — stessa soglia usata da RecurrenceSupport.upcoming.
+     */
+    private boolean isPastPubOccurrence(EventRegistration reg) {
+        Event event = reg.getEvent();
+        if (event != null && event.isRunClub()) {
+            return false;
+        }
+        LocalDateTime now = LocalDateTime.now(ROME);
+        LocalDate occ = effectiveOccurrence(reg);
+        if (occ != null) {
+            return occ.atTime(LocalTime.of(23, 0)).isBefore(now);
+        }
+        if (event != null && event.getData() != null) {
+            return event.getData().isBefore(now);
+        }
+        return false;
+    }
+
+    private LocalDate effectiveOccurrence(EventRegistration reg) {
+        if (reg.getOccurrenceDate() != null) {
+            return reg.getOccurrenceDate();
+        }
+        if (reg.getEvent() != null && reg.getEvent().getData() != null) {
+            return reg.getEvent().getData().toLocalDate();
+        }
+        return null;
     }
 
     @Transactional(readOnly = true)
@@ -417,7 +513,9 @@ public class EventRegistrationService {
     public Map<String, Object> prepareAttendanceReminders(Long eventId, String testPhone) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evento non trovato"));
-        List<EventRegistration> regs = registrationRepository.findByEventId(eventId);
+        List<EventRegistration> regs = registrationRepository.findByEventId(eventId).stream()
+                .filter(r -> event.isRunClub() || !isPastPubOccurrence(r))
+                .collect(Collectors.toList());
         String wanted = normalizePhone(testPhone);
         if (wanted != null) {
             regs = regs.stream()

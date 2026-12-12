@@ -5,7 +5,6 @@ import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -37,6 +36,22 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     List<EventRegistration> findByEventId(Long eventId);
 
     List<EventRegistration> findByEventIdAndOccurrenceDateOrderByCreatedAtAsc(Long eventId, LocalDate occurrenceDate);
+
+    /**
+     * Candidati alla pulizia: eventi pub (non Run Club) con occorrenza entro oggi
+     * oppure senza occurrence_date ma con data evento già trascorsa.
+     */
+    @Query("""
+            SELECT r FROM EventRegistration r
+            JOIN FETCH r.event e
+            WHERE e.runClub = false
+              AND (
+                    (r.occurrenceDate IS NOT NULL AND r.occurrenceDate <= :today)
+                 OR (r.occurrenceDate IS NULL AND e.data < :now)
+              )
+            """)
+    List<EventRegistration> findPubCandidatesForPastPurge(@Param("today") LocalDate today,
+                                                          @Param("now") java.time.LocalDateTime now);
 
     @Query("""
             SELECT CASE WHEN COUNT(r) > 0 THEN TRUE ELSE FALSE END

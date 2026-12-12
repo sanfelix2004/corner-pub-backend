@@ -1297,6 +1297,7 @@
                                         <tr>
                                             <th>Nome</th>
                                             <th>Telefono</th>
+                                            <th>Data evento</th>
                                             <th>Data Iscrizione</th>
                                             <th>Persone</th>
                                             <th>Policy</th>
@@ -1488,6 +1489,25 @@
                 hour: '2-digit',
                 minute: '2-digit'
             });
+        }
+
+        function formatOccurrenceDate(dateStr, timeStr) {
+            if (!dateStr) return '-';
+            const iso = String(dateStr).length >= 10 ? String(dateStr).slice(0, 10) : String(dateStr);
+            const d = new Date(iso + 'T12:00:00');
+            if (Number.isNaN(d.getTime())) return escape(dateStr);
+            let label = d.toLocaleDateString('it-IT', {
+                timeZone: 'Europe/Rome',
+                weekday: 'short',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            if (timeStr) {
+                const t = String(timeStr).slice(0, 5);
+                if (t) label += ' · ' + t;
+            }
+            return label;
         }
 
         // Section management
@@ -3351,7 +3371,7 @@
                 if (iscritti.length === 0) {
                     modalBody.innerHTML = `
                 <tr>
-                    <td colspan="8" class="text-center py-4">
+                    <td colspan="9" class="text-center py-4">
                         <i class="fas fa-user-slash fa-2x mb-3 text-muted"></i>
                         <p class="mb-0">Nessun iscritto a questo evento</p>
                     </td>
@@ -3360,9 +3380,13 @@
                 } else {
                     iscritti.forEach(iscritto => {
                         const tr = document.createElement('tr');
+                        const occ = iscritto.occurrenceDate
+                            ? formatOccurrenceDate(iscritto.occurrenceDate, iscritto.occurrenceTime)
+                            : '-';
                         tr.innerHTML = `
                     <td>${escape(iscritto.name || '-')} ${escape(iscritto.surname || '')}</td>
                     <td>${escape(iscritto.phone || '-')}</td>
+                    <td>${occ}</td>
                     <td>${formatDateTime(iscritto.createdAt)}</td>
                     <td>${iscritto.partecipanti || 1}</td>
                     <td><span class="badge badge-info">${iscritto.privacyPolicyVersion || '-'}</span></td>
@@ -3724,6 +3748,7 @@
     <tr>
         <td>${escape(attendee.user.name)} ${escape(attendee.user.surname || '')}</td>
         <td>${escape(attendee.user.phone)}</td>
+        <td>${attendee.occurrenceDate ? formatOccurrenceDate(attendee.occurrenceDate, attendee.occurrenceTime) : '-'}</td>
         <td>${formatDateTime(attendee.createdAt)}</td>
         <td>${attendee.partecipanti || 1}</td>
         <td><span class="badge badge-info">${attendee.privacyPolicyVersion || '-'}</span></td>
@@ -3755,6 +3780,7 @@
                     <tr>
                         <th>Nome</th>
                         <th>Telefono</th>
+                        <th>Data evento</th>
                         <th>Data Registrazione</th>
                         <th>Persone</th>
                         <th>Policy</th>
