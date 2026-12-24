@@ -14,9 +14,13 @@
   padding-bottom: 10px;
 }
 
+.area-top .top-links { gap: 2px 18px; }
+
 .area-main {
   padding-bottom: 56px;
 }
+
+.area-panel h1 { font-size: clamp(2rem, 4vw, 2.8rem); overflow-wrap: anywhere; }
 
 .area-panel {
   margin-top: 18px;
@@ -24,7 +28,14 @@
 
 .area-home {
   display: grid;
-  gap: 18px;
+  gap: 0 24px;
+}
+
+@media (min-width: 960px) {
+  .area-home {
+    grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr);
+    align-items: start;
+  }
 }
 
 .simple-form {
@@ -47,29 +58,6 @@
   color: #5a463f;
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 14px 0 8px;
-}
-
-.auth-tab {
-  border: 1.5px solid rgba(76, 16, 25, 0.18);
-  background: transparent;
-  border-radius: 999px;
-  min-height: 38px;
-  padding: 0 14px;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.auth-tab.active {
-  background: #7c1c2d;
-  border-color: #7c1c2d;
-  color: white;
-}
-
 .google-box {
   margin-top: 18px;
   padding-top: 8px;
@@ -90,9 +78,9 @@
 .run-card {
   display: grid;
   grid-template-columns: 96px 1fr auto;
-  gap: 16px;
+  gap: 18px;
   align-items: start;
-  padding: 16px 0;
+  padding: 22px 0;
   border-top: 1px solid rgba(76, 16, 25, 0.12);
 }
 
@@ -110,13 +98,22 @@
   object-fit: cover;
 }
 
-.run-card:first-child { border-top: 0; padding-top: 4px; }
+.run-card:first-child { border-top: 0; padding-top: 20px; }
+
+.run-card:last-child { padding-bottom: 4px; }
 
 .run-card h3 {
   margin: 0 0 6px;
   font-family: Oswald, sans-serif;
+  font-size: 1.4rem;
   letter-spacing: 0.03em;
 }
+
+.run-card p { margin: 0; }
+
+.run-card p + p { margin-top: 8px; }
+
+.run-card .badge { margin: 10px 6px 0 0; }
 
 .qr-box {
   width: 148px;

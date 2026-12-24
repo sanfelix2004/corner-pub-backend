@@ -35,6 +35,29 @@ function fmt(iso) {
   });
 }
 
+function fmtShort(iso) {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return null;
+  return {
+    day: date.getDate(),
+    month: date.toLocaleDateString("it-IT", { month: "short" }).replace(".", "")
+  };
+}
+
+function capitalize(text) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+}
+
+const ICONS = {
+  when: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  where: '<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.900 7 11 7 11Z"/><circle cx="12" cy="10" r="2.500"/>'
+};
+
+function eventLine(kind, text) {
+  if (!text) return "";
+  return `<p class="event-line ${kind}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg><span>${esc(text)}</span></p>`;
+}
+
 async function readBody(res) {
   const text = await res.text();
   if (!text) return {};
@@ -55,18 +78,27 @@ function renderEvents() {
     const full = left === 0;
     const quota = Number(event.quotaEuro || 0);
     const quotaLabel = quota > 0 ? quota + " € al ritrovo" : "Gratis";
-    const bits = [fmt(event.data), event.luogo, event.distanza, event.ritmo, quotaLabel].filter(Boolean);
+    const seats = full ? "Posti esauriti" : left === 1 ? "1 posto libero" : left + " posti liberi";
+    const tags = [event.distanza, event.ritmo, quotaLabel].filter(Boolean);
+    const short = fmtShort(event.data);
     const cover = event.posterUrl
       ? `<img class="event-cover" src="${esc(event.posterUrl)}" alt="" loading="lazy" />`
-      : `<div class="event-cover placeholder" aria-hidden="true"><img src="images/corner-run-club-logo.jpg?v=2" alt="" /></div>`;
+      : `<div class="event-cover placeholder" aria-hidden="true"><img src="images/corner-run-club-logo-720.webp" width="720" height="720" alt="" /></div>`;
     return `<article class="event-card">
-      ${cover}
+      <div class="event-media">
+        ${cover}
+        ${short ? `<div class="event-date" aria-hidden="true"><b>${short.day}</b><span>${esc(short.month)}</span></div>` : ""}
+      </div>
       <div class="event-body">
-        <div>
+        <div class="event-info">
           <h3>${esc(event.titolo)}</h3>
-          <p class="meta">${esc(bits.join(" · "))}</p>
-          ${event.descrizione ? `<p>${esc(event.descrizione)}</p>` : ""}
-          <span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : esc(left + " posti liberi")}</span>
+          ${eventLine("when", capitalize(fmt(event.data)))}
+          ${eventLine("where", event.luogo)}
+          ${event.descrizione ? `<p class="event-desc">${esc(event.descrizione)}</p>` : ""}
+          <ul class="event-tags">
+            ${tags.map((tag) => `<li class="badge">${esc(tag)}</li>`).join("")}
+            <li class="badge ${full ? "full" : "ok"}">${esc(seats)}</li>
+          </ul>
         </div>
         <div class="row-actions">
           <button class="btn" type="button" data-join="${event.id}" ${full ? "disabled" : ""}>${full ? "Posti esauriti" : "Prenotati"}</button>
@@ -303,6 +335,13 @@ async function loadAccount() {
     state.account = null;
     syncAuthUi();
   }
+}
+
+// Il video di sfondo è decorativo: fermo per chi ha chiesto meno animazioni o risparmio dati.
+const film = document.querySelector(".film-video");
+if (film && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData)) {
+  film.removeAttribute("autoplay");
+  film.pause();
 }
 
 window.CornerRunClubOnAuth = async function () {

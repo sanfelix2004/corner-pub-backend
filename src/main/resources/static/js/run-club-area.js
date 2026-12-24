@@ -104,7 +104,7 @@ function renderRuns(rows) {
     const checked = row.checkedInAt ? "<span class='badge ok'>Presente</span>" : "";
     const cover = event.posterUrl
       ? `<img class="run-cover" src="${esc(event.posterUrl)}" alt="" loading="lazy" />`
-      : `<img class="run-cover logo" src="images/corner-run-club-logo.jpg?v=2" alt="" />`;
+      : `<img class="run-cover logo" src="images/corner-run-club-logo-720.webp" alt="" />`;
     return `<article class="run-card">
       ${cover}
       <div>
