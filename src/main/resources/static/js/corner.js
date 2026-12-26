@@ -27,7 +27,7 @@ const EVENT_FIRST_SLOT = 20 * 60;
 const EVENT_LAST_SLOT = 23 * 60;
 
 const MENU_CATEGORY_ORDER = [
-  'panini', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
+  'smash', 'panini', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
   'insalat', 'combo', 'bombette', 'polpette', 'carne', 'pinse', 'vino', 'toast',
 ];
 
