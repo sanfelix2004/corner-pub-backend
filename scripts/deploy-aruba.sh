@@ -166,6 +166,13 @@ restart_app() {
   source "$APP_DIR/.env"
   set +a
 
+  # Controllo prima di toccare il container: senza password il back office resterebbe chiuso
+  if [[ -z "${ADMIN_PASSWORD:-}" || -z "${RUNCLUB_ADMIN_PASSWORD:-}" ]]; then
+    echo "ERRORE: imposta ADMIN_PASSWORD e RUNCLUB_ADMIN_PASSWORD in $APP_DIR/.env" >&2
+    echo "Il sito attuale non è stato toccato." >&2
+    exit 2
+  fi
+
   # Pulisci vecchi container app (anche quelli rinominati tipo HASH_corner_app_1)
   ids=$(docker ps -aq --filter name=corner_app || true)
   if [[ -n "${ids:-}" ]]; then
@@ -188,6 +195,8 @@ restart_app() {
     -e MAIL_FROM="${MAIL_FROM:-}" \
     -e MAIL_TO_ADMIN="${MAIL_TO_ADMIN:-}" \
     -e GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}" \
+    -e ADMIN_PASSWORD="${ADMIN_PASSWORD}" \
+    -e RUNCLUB_ADMIN_PASSWORD="${RUNCLUB_ADMIN_PASSWORD}" \
     -v corner_uploads:/app/uploads \
     corner_app:latest >/dev/null
 

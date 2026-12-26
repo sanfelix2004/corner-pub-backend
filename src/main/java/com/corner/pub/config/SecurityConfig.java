@@ -1,5 +1,8 @@
 package com.corner.pub.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -8,7 +11,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,6 +35,8 @@ import java.util.Arrays;
 
 @Configuration
 public class SecurityConfig {
+
+        private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
         @Bean
         @Order(1)
@@ -150,16 +154,25 @@ public class SecurityConfig {
         }
 
         @Bean
-        public UserDetailsService users() {
-                UserDetails admin = User.withUsername("corner")
-                                .password(passwordEncoder().encode("corner123"))
-                                .roles("ADMIN")
-                                .build();
-                UserDetails runClub = User.withUsername("runclub")
-                                .password(passwordEncoder().encode("runclub123"))
-                                .roles("RUNCLUB")
-                                .build();
-                return new InMemoryUserDetailsManager(admin, runClub);
+        public UserDetailsService users(@Value("${admin.password:}") String adminPassword,
+                        @Value("${runclub.admin.password:}") String runClubPassword) {
+                InMemoryUserDetailsManager users = new InMemoryUserDetailsManager();
+                addStaffUser(users, "corner", adminPassword, "ADMIN", "ADMIN_PASSWORD");
+                addStaffUser(users, "runclub", runClubPassword, "RUNCLUB", "RUNCLUB_ADMIN_PASSWORD");
+                return users;
+        }
+
+        /** Senza password configurata l'account non viene creato: il sito resta online, l'accesso è chiuso. */
+        private void addStaffUser(InMemoryUserDetailsManager users, String username, String password, String role,
+                        String variable) {
+                if (password.isBlank()) {
+                        log.error("{} non impostata: accesso '{}' disattivato.", variable, username);
+                        return;
+                }
+                users.createUser(User.withUsername(username)
+                                .password(passwordEncoder().encode(password))
+                                .roles(role)
+                                .build());
         }
 
         @Bean

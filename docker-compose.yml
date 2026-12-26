@@ -50,6 +50,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-sanfelicefrancesco004@gmail.com}
       MAIL_TO_ADMIN: ${MAIL_TO_ADMIN:-sanfelicefrancesco004@gmail.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RUNCLUB_ADMIN_PASSWORD: ${RUNCLUB_ADMIN_PASSWORD:-}
     volumes:
       - uploads:/app/uploads
 
