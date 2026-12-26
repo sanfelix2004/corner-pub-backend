@@ -13,6 +13,9 @@ public class RunClubEventRequest {
     private String distanza;
     private String ritmo;
     private Integer quotaEuro;
+    /** Posti extra senza maglietta. Se assenti nella richiesta, restano quelli già salvati. */
+    private Integer postiSenzaMaglietta;
+    private Integer quotaSenzaMagliettaEuro;
     private Boolean ricorrente;
     private Integer giornoSettimana;
     private LocalDate dataFine;
@@ -35,6 +38,10 @@ public class RunClubEventRequest {
     public void setRitmo(String ritmo) { this.ritmo = ritmo; }
     public Integer getQuotaEuro() { return quotaEuro; }
     public void setQuotaEuro(Integer quotaEuro) { this.quotaEuro = quotaEuro; }
+    public Integer getPostiSenzaMaglietta() { return postiSenzaMaglietta; }
+    public void setPostiSenzaMaglietta(Integer postiSenzaMaglietta) { this.postiSenzaMaglietta = postiSenzaMaglietta; }
+    public Integer getQuotaSenzaMagliettaEuro() { return quotaSenzaMagliettaEuro; }
+    public void setQuotaSenzaMagliettaEuro(Integer quotaSenzaMagliettaEuro) { this.quotaSenzaMagliettaEuro = quotaSenzaMagliettaEuro; }
     public Boolean getRicorrente() { return ricorrente; }
     public void setRicorrente(Boolean ricorrente) { this.ricorrente = ricorrente; }
     public Integer getGiornoSettimana() { return giornoSettimana; }

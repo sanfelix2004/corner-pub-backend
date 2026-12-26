@@ -29,6 +29,8 @@ public class EventRegistrationResponse {
     private String email;
     private String paceCategory;
     private String paymentStatus;
+    private boolean senzaMaglietta;
+    private int quotaDovuta;
     private java.time.LocalDateTime paidAt;
     private java.time.LocalDate occurrenceDate;
     private java.time.LocalTime occurrenceTime;
@@ -73,6 +75,8 @@ public class EventRegistrationResponse {
         this.email = reg.getEmail();
         this.paceCategory = reg.getPaceCategory();
         this.paymentStatus = reg.getPaymentStatus();
+        this.senzaMaglietta = reg.isSenzaMaglietta();
+        this.quotaDovuta = reg.getEvent() == null ? 0 : reg.quotaDovuta();
         this.paidAt = reg.getPaidAt();
         this.occurrenceDate = reg.getOccurrenceDate();
         this.occurrenceTime = reg.getOccurrenceTime();
@@ -218,6 +222,10 @@ public class EventRegistrationResponse {
     public void setPaceCategory(String paceCategory) { this.paceCategory = paceCategory; }
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public boolean isSenzaMaglietta() { return senzaMaglietta; }
+    public void setSenzaMaglietta(boolean senzaMaglietta) { this.senzaMaglietta = senzaMaglietta; }
+    public int getQuotaDovuta() { return quotaDovuta; }
+    public void setQuotaDovuta(int quotaDovuta) { this.quotaDovuta = quotaDovuta; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
     public java.time.LocalDate getOccurrenceDate() { return occurrenceDate; }

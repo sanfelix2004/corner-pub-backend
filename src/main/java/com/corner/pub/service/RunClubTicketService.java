@@ -83,7 +83,12 @@ public class RunClubTicketService {
                 String pace = join(safe(event.getDistanza()), safe(event.getRitmo()));
                 y = line(cs, 36, y - 4, width - 72, "Uscita", pace);
                 y = line(cs, 36, y - 2, width - 72, "Passo", safe(registration.getPaceCategory()));
-                y = line(cs, 36, y - 2, width - 72, "Quota", quotaLabel(event, registration));
+                y = line(cs, 36, y - 2, width - 72, "Quota", quotaLabel(registration));
+                if (registration.isSenzaMaglietta()) {
+                    y = line(cs, 36, y - 2, width - 72, "Maglietta", "NON inclusa");
+                } else if (event.hasPostiSenzaMaglietta()) {
+                    y = line(cs, 36, y - 2, width - 72, "Maglietta", "Inclusa");
+                }
 
                 if (event.isAnnullata()) {
                     y -= 16;
@@ -165,8 +170,8 @@ public class RunClubTicketService {
         return y - size;
     }
 
-    private String quotaLabel(Event event, EventRegistration registration) {
-        int quota = event.getQuotaEuro() == null ? 0 : event.getQuotaEuro();
+    private String quotaLabel(EventRegistration registration) {
+        int quota = registration.quotaDovuta();
         if (quota <= 0) {
             return "Gratis";
         }

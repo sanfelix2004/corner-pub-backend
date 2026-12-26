@@ -45,6 +45,27 @@ function eventById(id) {
   return state.events.find((event) => String(event.id) === String(id));
 }
 
+function freeSeats(count) {
+  return count === 1 ? "1 posto libero" : count + " posti liberi";
+}
+
+/** Uscita con posti extra a quota ridotta: due scelte distinte, con e senza maglietta. */
+function seatOptions(event) {
+  const options = [
+    { shirt: true, title: "Con maglietta", note: "Maglietta inclusa", quota: event.quotaEuro, left: event.postiDisponibili },
+    { shirt: false, title: "Senza maglietta", note: "La maglietta NON è inclusa", quota: event.quotaSenzaMagliettaEuro, left: event.postiSenzaMagliettaDisponibili }
+  ];
+  return `<div class="seat-options">${options.map((seat) => {
+    const full = seat.left === 0;
+    return `<div class="seat-option${full ? " is-full" : ""}">
+      <p class="seat-title">${seat.title} <strong>${Number(seat.quota) > 0 ? esc(seat.quota) + " €" : "Gratis"}</strong></p>
+      <p class="seat-note">${seat.note}</p>
+      <span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : seat.left == null ? "Posti disponibili" : esc(freeSeats(seat.left))}</span>
+      ${full ? "" : `<button class="btn" type="button" data-join="${event.id}"${seat.shirt ? "" : " data-no-shirt"}>${seat.shirt ? "Prenotati con maglietta" : "Prenotati senza maglietta"}</button>`}
+    </div>`;
+  }).join("")}</div>`;
+}
+
 function renderEvents() {
   if (!state.events.length) {
     eventsEl.innerHTML = "<article class='card'><strong>Nessuna uscita in programma</strong><p class='meta'>Quando il Corner pubblica la prossima corsa, la trovi qui. Nel frattempo passa dal pub in Piazza Duomo 58.</p></article>";
@@ -54,7 +75,8 @@ function renderEvents() {
     const left = event.postiDisponibili;
     const full = left === 0;
     const quota = Number(event.quotaEuro || 0);
-    const quotaLabel = quota > 0 ? quota + " € al ritrovo" : "Gratis";
+    const twoSeatTypes = Number(event.postiSenzaMaglietta || 0) > 0;
+    const quotaLabel = twoSeatTypes ? "quota al ritrovo" : quota > 0 ? quota + " € al ritrovo" : "Gratis";
     const bits = [fmt(event.data), event.luogo, event.distanza, event.ritmo, quotaLabel].filter(Boolean);
     const cover = event.posterUrl
       ? `<img class="event-cover" src="${esc(event.posterUrl)}" alt="" loading="lazy" />`
@@ -66,11 +88,11 @@ function renderEvents() {
           <h3>${esc(event.titolo)}</h3>
           <p class="meta">${esc(bits.join(" · "))}</p>
           ${event.descrizione ? `<p>${esc(event.descrizione)}</p>` : ""}
-          <span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : esc(left + " posti liberi")}</span>
+          ${twoSeatTypes ? "" : `<span class="badge ${full ? "full" : "ok"}">${full ? "Posti esauriti" : esc(left + " posti liberi")}</span>`}
         </div>
-        <div class="row-actions">
+        ${twoSeatTypes ? seatOptions(event) : `<div class="row-actions">
           <button class="btn" type="button" data-join="${event.id}" ${full ? "disabled" : ""}>${full ? "Posti esauriti" : "Prenotati"}</button>
-        </div>
+        </div>`}
       </div>
     </article>`;
   }).join("");
@@ -114,8 +136,16 @@ function applyAccountToForm() {
   }
 }
 
-function openForm(event) {
+function openForm(event, noShirt) {
   form.dataset.eventId = event.id;
+  form.dataset.noShirt = noShirt ? "1" : "";
+  const price = Number(event.quotaSenzaMagliettaEuro) > 0 ? event.quotaSenzaMagliettaEuro + " €" : "Gratis";
+  document.getElementById("noShirtBox").hidden = !noShirt;
+  document.getElementById("noShirtPrice").textContent = price;
+  form.noShirtOk.required = noShirt;
+  form.querySelector("button[type=submit]").textContent = noShirt
+    ? "Conferma iscrizione senza maglietta · " + price
+    : "Conferma iscrizione";
   formTitle.textContent = event.titolo;
   formStatus.textContent = fmt(event.data) + " · " + (event.luogo || "");
   formStatus.className = "status";
@@ -135,6 +165,9 @@ function showPass(pass) {
   document.getElementById("passName").textContent = pass.name + " " + pass.surname;
   document.getElementById("passEvent").textContent = pass.eventTitle || "";
   document.getElementById("passWhen").textContent = pass.when || "";
+  const seat = document.getElementById("passSeat");
+  seat.hidden = !pass.seat;
+  seat.textContent = pass.seat || "";
   document.getElementById("passCode").textContent = pass.ticketCode;
   document.getElementById("passPdf").href = "/api/run-club/tickets/" + encodeURIComponent(pass.ticketCode) + "/pdf";
   const areaLink = document.getElementById("passArea");
@@ -156,7 +189,7 @@ eventsEl.addEventListener("click", (event) => {
   const button = event.target.closest("[data-join]");
   if (!button) return;
   const selected = eventById(button.dataset.join);
-  if (selected) openForm(selected);
+  if (selected) openForm(selected, button.hasAttribute("data-no-shirt"));
 });
 
 form.addEventListener("submit", async (event) => {
@@ -165,7 +198,9 @@ form.addEventListener("submit", async (event) => {
   const account = state.account;
   const phone = String((account && account.phone) || data.get("phone") || "").replace(/\D/g, "");
   const password = String(data.get("password") || "");
+  const noShirt = form.dataset.noShirt === "1";
   const payload = {
+    senzaMaglietta: noShirt,
     name: String((account && account.name) || data.get("name") || "").trim(),
     surname: String((account && account.surname) || data.get("surname") || "").trim(),
     phone,
@@ -181,6 +216,11 @@ form.addEventListener("submit", async (event) => {
   };
   if (!payload.privacyAccepted || !payload.rulesAccepted || !payload.fitnessDeclared) {
     formStatus.textContent = "Per prenotarti servono informativa privacy, regolamento e dichiarazione di idoneità.";
+    formStatus.className = "status error";
+    return;
+  }
+  if (noShirt && !form.noShirtOk.checked) {
+    formStatus.textContent = "Conferma di aver capito che questo posto non include la maglietta.";
     formStatus.className = "status error";
     return;
   }
@@ -208,6 +248,9 @@ form.addEventListener("submit", async (event) => {
       eventTitle: selected ? selected.titolo : "",
       when: selected ? fmt(selected.data) : "",
       phone,
+      seat: noShirt && selected
+        ? "Posto senza maglietta · " + (Number(selected.quotaSenzaMagliettaEuro) > 0 ? selected.quotaSenzaMagliettaEuro + " € al ritrovo" : "Gratis")
+        : "",
       hasAccount: Boolean(body.accountToken || state.account)
     });
     form.reset();

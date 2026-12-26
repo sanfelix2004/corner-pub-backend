@@ -98,6 +98,7 @@ function renderRuns(rows) {
       event.distanza,
       event.ritmo,
       row.paceCategory,
+      row.senzaMaglietta && row.quotaDovuta > 0 ? row.quotaDovuta + " €" : "",
       paymentLabel(row.paymentStatus)
     ].filter(Boolean);
     const cancelled = event.annullata ? "<span class='badge full'>Annullata</span>" : "";
@@ -111,7 +112,7 @@ function renderRuns(rows) {
         <h3>${esc(event.titolo || "Uscita")}</h3>
         <p class="meta">${esc(bits.join(" · "))}</p>
         ${event.descrizione ? `<p>${esc(event.descrizione)}</p>` : ""}
-        ${cancelled}${checked}
+        ${row.senzaMaglietta ? "<span class='badge off'>Senza maglietta</span> " : ""}${cancelled}${checked}
         <div class="row-actions" style="margin-top:10px;">
           <a class="btn" href="/api/run-club/me/runs/${row.id}/pdf" data-pdf="${row.id}">Scarica PDF</a>
         </div>

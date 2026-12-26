@@ -16,6 +16,8 @@ public class EventRegistrationRequest {
     private Boolean rulesAccepted;
     private Boolean fitnessDeclared;
     private Boolean photoConsent;
+    /** Run Club: true se il runner sceglie (e accetta) il posto a quota ridotta senza maglietta. */
+    private Boolean senzaMaglietta;
     private String email;
     private String paceCategory;
     /** Se valorizzata in iscrizione Run Club, crea anche l'area personale. */
@@ -128,6 +130,8 @@ public class EventRegistrationRequest {
         this.photoConsent = photoConsent;
     }
 
+    public Boolean getSenzaMaglietta() { return senzaMaglietta; }
+    public void setSenzaMaglietta(Boolean senzaMaglietta) { this.senzaMaglietta = senzaMaglietta; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPaceCategory() { return paceCategory; }

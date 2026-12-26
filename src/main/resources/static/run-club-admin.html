@@ -63,7 +63,16 @@
                 <label for="postiTotali">Posti</label>
                 <input id="postiTotali" name="postiTotali" type="number" min="1" required value="20" />
               </div>
+              <div>
+                <label for="postiSenzaMaglietta">Posti extra senza maglietta</label>
+                <input id="postiSenzaMaglietta" name="postiSenzaMaglietta" type="number" min="0" required value="0" />
+              </div>
+              <div>
+                <label for="quotaSenzaMagliettaEuro">Quota € senza maglietta</label>
+                <input id="quotaSenzaMagliettaEuro" name="quotaSenzaMagliettaEuro" type="number" min="0" required value="0" />
+              </div>
             </div>
+            <p class="hint">I posti extra si sommano a quelli normali. Lascia 0 se non servono.</p>
             <label for="descrizione">Note per i runner</label>
             <textarea id="descrizione" name="descrizione" maxlength="240" placeholder="Percorso sul lungomare, si torna al pub."></textarea>
             <label for="cover">Foto di copertina</label>
@@ -123,6 +132,10 @@
         <div class="span-2">
           <label for="walkEvent">Uscita</label>
           <select id="walkEvent" name="eventId" required></select>
+        </div>
+        <div class="span-2 hidden" id="walkSeatWrap">
+          <label for="walkSeat">Posto</label>
+          <select id="walkSeat" name="posto"></select>
         </div>
         <div>
           <label for="walkName">Nome</label>
@@ -220,6 +233,6 @@
   </dialog>
 
   <script src="js/vendor/jsQR.js"></script>
-  <script src="js/run-club-admin.js?v=7"></script>
+  <script src="js/run-club-admin.js?v=8"></script>
 </body>
 </html>

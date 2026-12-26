@@ -482,6 +482,48 @@ a.partner {
 .badge.ok { background: rgba(23, 105, 58, 0.12); color: var(--ok); }
 .badge.off { background: #eee4d6; color: var(--muted); }
 
+.seat-options {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.seat-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.seat-option p { margin: 0; }
+.seat-option .btn { width: 100%; margin-top: auto; }
+.seat-option .badge { margin-bottom: 6px; }
+.seat-option.is-full { color: var(--muted); }
+
+.seat-title {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.no-shirt {
+  border: 1.5px solid var(--gold);
+  background: rgba(196, 132, 18, 0.1);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+.no-shirt p { margin: 0 0 4px; }
+.no-shirt .check { margin: 10px 0 0; }
+
 .panel { margin-top: 18px; }
 
 label { display: block; font-weight: 700; margin: 12px 0 6px; }
@@ -631,7 +673,7 @@ textarea { min-height: 84px; resize: vertical; }
 }
 
 @media (max-width: 800px) {
-  .hero, .steps, .partners, .about-grid, .event-card, .event-body, .pass, .form-grid { grid-template-columns: 1fr; }
+  .hero, .steps, .partners, .about-grid, .event-card, .event-body, .seat-options, .pass, .form-grid { grid-template-columns: 1fr; }
   .event-cover { min-height: 200px; max-height: 240px; }
   .topbar { align-items: flex-start; flex-direction: column; }
   .event-card .row-actions { width: 100%; }
