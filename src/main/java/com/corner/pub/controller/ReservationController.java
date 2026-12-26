@@ -2,7 +2,6 @@ package com.corner.pub.controller;
 
 import com.corner.pub.dto.request.ReservationRequest;
 import com.corner.pub.dto.response.ReservationResponse;
-import com.corner.pub.service.EventRegistrationService;
 import com.corner.pub.service.ReservationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,12 +14,10 @@ import java.util.List;
 @RequestMapping("/api/reservations")
 public class ReservationController {
 
-    private final EventRegistrationService eventRegistrationService;
     private final ReservationService reservationService;
 
     @Autowired
-    public ReservationController(EventRegistrationService eventRegistrationService, ReservationService reservationService) {
-        this.eventRegistrationService = eventRegistrationService;
+    public ReservationController(ReservationService reservationService) {
         this.reservationService = reservationService;
     }
 
@@ -71,11 +68,5 @@ public class ReservationController {
     @GetMapping("/available/{date}")
     public ResponseEntity<List<String>> getAvailableTimes(@PathVariable String date) {
         return ResponseEntity.ok(reservationService.getAvailableTimes(date));
-    }
-
-    // ✅ GET: tutte le registrazioni evento
-    @GetMapping("/events")
-    public ResponseEntity<?> getEventRegistrations() {
-        return ResponseEntity.ok(eventRegistrationService.getAllRegistrations());
     }
 }

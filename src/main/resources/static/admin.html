@@ -3164,7 +3164,7 @@
         // Utenti functions
         async function loadUtenti() {
             try {
-                const res = await fetch('/api/users');
+                const res = await fetch('/admin/users');
                 const utenti = await res.json();
                 const tbody = document.getElementById('utentiTableBody');
                 tbody.innerHTML = '';
@@ -3215,7 +3215,7 @@
             if (!confirm("Sei sicuro di voler eliminare questo utente?")) return;
 
             try {
-                const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+                const res = await fetch(`/admin/users/${id}`, { method: 'DELETE' });
                 if (res.ok) {
                     alert("✅ Utente eliminato con successo");
                     loadUtenti();

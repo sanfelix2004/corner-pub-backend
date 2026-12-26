@@ -58,8 +58,7 @@ public class SecurityConfig {
                                                                 "/api/speciali", "/api/speciali/**",
                                                                 "/api/advent", "/api/advent/**",
                                                                 "/api/run-club", "/api/run-club/**",
-                                                                "/api/booking-settings", "/api/booking-settings/**",
-                                                                "/api/users", "/api/users/**")
+                                                                "/api/booking-settings", "/api/booking-settings/**")
                                                 .permitAll()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(e -> e.defaultAuthenticationEntryPointFor(
