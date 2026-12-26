@@ -1,0 +1,10 @@
+[Unit]
+Description=Controlla ogni minuto se GitHub main è cambiato
+
+[Timer]
+OnActiveSec=10s
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
