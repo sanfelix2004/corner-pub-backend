@@ -15,7 +15,7 @@ import java.util.List;
  * Controller per la gestione degli utenti (lead, prenotazioni).
  */
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/admin/users")
 public class AdminUserController {
 
     private final UserService userService;
