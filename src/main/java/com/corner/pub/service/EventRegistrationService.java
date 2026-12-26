@@ -155,14 +155,22 @@ public class EventRegistrationService {
             }
         }
 
-        if (event.getPostiTotali() != null) {
+        boolean senzaMaglietta = event.isRunClub() && Boolean.TRUE.equals(request.getSenzaMaglietta());
+        if (senzaMaglietta) {
+            int posti = event.hasPostiSenzaMaglietta() ? event.getPostiSenzaMaglietta() : 0;
+            if (registrationRepository.sumSenzaMagliettaByEventId(eventId) + 1 > posti) {
+                throw new CornerPubException("I posti senza maglietta sono esauriti.");
+            }
+        } else if (event.getPostiTotali() != null) {
             long iscritti = event.isRunClub()
                     ? getTotalePartecipantiByEventId(eventId)
                     : registrationRepository
                             .sumPartecipantiByEventIdAndOccurrenceDate(eventId, eventDate)
                             .orElse(0L);
             if (iscritti + request.getPartecipanti() > event.getPostiTotali()) {
-                throw new CornerPubException("Posti esauriti per questo evento");
+                throw new CornerPubException(event.isRunClub() && event.hasPostiSenzaMaglietta()
+                        ? "I posti con maglietta sono esauriti. Ricarica la pagina per vedere i posti senza maglietta."
+                        : "Posti esauriti per questo evento");
             }
         }
 
@@ -191,8 +199,8 @@ public class EventRegistrationService {
             registration.setPhotoConsent(Boolean.TRUE.equals(request.getPhotoConsent()));
             registration.setEmail(request.getEmail());
             registration.setPaceCategory(request.getPaceCategory());
-            int quota = event.getQuotaEuro() == null ? 0 : event.getQuotaEuro();
-            registration.setPaymentStatus(quota > 0 ? "PENDING_PAYMENT" : "FREE");
+            registration.setSenzaMaglietta(senzaMaglietta);
+            registration.setPaymentStatus(registration.quotaDovuta() > 0 ? "PENDING_PAYMENT" : "FREE");
             registration.setCreatedAt(LocalDateTime.now(ROME));
         }
 
@@ -300,6 +308,7 @@ public class EventRegistrationService {
     public long getTotalePartecipantiByEventId(Long eventId) {
         return registrationRepository.findByEventId(eventId).stream()
                 .filter(this::isActivePubOrRunClub)
+                .filter(r -> !r.isSenzaMaglietta())
                 .mapToLong(EventRegistration::getPartecipanti)
                 .sum();
     }
@@ -325,7 +334,9 @@ public class EventRegistrationService {
                     .filter(r -> !isPastPubOccurrence(r))
                     .collect(Collectors.toList());
         }
-        long totaleIscritti = registrations.stream().mapToLong(EventRegistration::getPartecipanti).sum();
+        long totaleIscritti = registrations.stream()
+                .filter(r -> !r.isSenzaMaglietta())
+                .mapToLong(EventRegistration::getPartecipanti).sum();
         return registrations.stream()
                 .map(r -> toResponse(r, totaleIscritti))
                 .collect(Collectors.toList());
@@ -407,6 +418,7 @@ public class EventRegistrationService {
         }
         return registrationRepository.findByEventId(eventId).stream()
                 .filter(this::isActivePubOrRunClub)
+                .filter(r -> !r.isSenzaMaglietta())
                 .mapToLong(EventRegistration::getPartecipanti)
                 .sum();
     }
@@ -441,6 +453,8 @@ public class EventRegistrationService {
         resp.setEmail(reg.getEmail());
         resp.setPaceCategory(reg.getPaceCategory());
         resp.setPaymentStatus(reg.getPaymentStatus());
+        resp.setSenzaMaglietta(reg.isSenzaMaglietta());
+        resp.setQuotaDovuta(reg.getEvent() == null ? 0 : reg.quotaDovuta());
         resp.setPaidAt(reg.getPaidAt());
         resp.setOccurrenceDate(reg.getOccurrenceDate());
         resp.setOccurrenceTime(reg.getOccurrenceTime());

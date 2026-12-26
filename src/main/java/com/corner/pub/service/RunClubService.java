@@ -88,7 +88,10 @@ public class RunClubService {
         eventRequest.setRicorrente(false);
         eventRequest.setGiornoSettimana(null);
         eventRequest.setDataFine(null);
-        return eventService.createEvent(eventRequest, null);
+        EventResponse created = eventService.createEvent(eventRequest, null);
+        Event event = requireRun(created.getId());
+        applyPostiSenzaMaglietta(event, request);
+        return map(eventRepository.save(event));
     }
 
     @Transactional
@@ -103,6 +106,7 @@ public class RunClubService {
         event.setDistanza(request.getDistanza().trim());
         event.setRitmo(blankToNull(request.getRitmo()));
         event.setQuotaEuro(request.getQuotaEuro() == null ? 0 : request.getQuotaEuro());
+        applyPostiSenzaMaglietta(event, request);
         event.setRicorrente(false);
         event.setGiornoSettimana(null);
         event.setGiorniSettimana(null);
@@ -242,7 +246,7 @@ public class RunClubService {
         registration.getEvent().getData();
         registration.getEvent().getLuogo();
         registration.getEvent().isAnnullata();
-        registration.getEvent().getQuotaEuro();
+        registration.quotaDovuta();
         registration.getPaceCategory();
         registration.getPaymentStatus();
         return ticketService.render(registration);
@@ -257,7 +261,7 @@ public class RunClubService {
         }
         boolean alreadyPresent = registration.getCheckedInAt() != null;
         boolean alreadyPaid = "PAID".equals(registration.getPaymentStatus()) || "FREE".equals(registration.getPaymentStatus());
-        int quota = registration.getEvent().getQuotaEuro() == null ? 0 : registration.getEvent().getQuotaEuro();
+        int quota = registration.quotaDovuta();
         if ("incassa".equals(mode) || "presente-incassa".equals(mode)) {
             if (quota > 0 && !"PAID".equals(registration.getPaymentStatus())) {
                 registration.setPaymentStatus("PAID");
@@ -289,7 +293,7 @@ public class RunClubService {
     @Transactional
     public Map<String, Object> undoPayment(String rawCode) {
         EventRegistration registration = requireTicket(rawCode);
-        int quota = registration.getEvent().getQuotaEuro() == null ? 0 : registration.getEvent().getQuotaEuro();
+        int quota = registration.quotaDovuta();
         registration.setPaidAt(null);
         registration.setPaymentStatus(quota > 0 ? "PENDING_PAYMENT" : "FREE");
         registrationRepository.save(registration);
@@ -319,9 +323,20 @@ public class RunClubService {
 
     private EventResponse map(Event event) {
         long totale = registrationRepository.sumPartecipantiByEventId(event.getId()).orElse(0L);
-        EventResponse response = new EventResponse(event, totale);
+        long senzaMaglietta = registrationRepository.sumSenzaMagliettaByEventId(event.getId());
+        EventResponse response = new EventResponse(event, totale - senzaMaglietta);
+        response.setOccupatiSenzaMaglietta(senzaMaglietta);
         response.setFigliCount((int) eventRepository.countByParentEventId(event.getId()));
         return response;
+    }
+
+    private void applyPostiSenzaMaglietta(Event event, RunClubEventRequest request) {
+        if (request.getPostiSenzaMaglietta() != null) {
+            event.setPostiSenzaMaglietta(request.getPostiSenzaMaglietta());
+        }
+        if (request.getQuotaSenzaMagliettaEuro() != null) {
+            event.setQuotaSenzaMagliettaEuro(request.getQuotaSenzaMagliettaEuro());
+        }
     }
 
     private void applyPaymentStatus(EventRegistration registration, String rawStatus) {
@@ -329,7 +344,7 @@ public class RunClubService {
             return;
         }
         String status = rawStatus.trim().toUpperCase(Locale.ROOT);
-        int quota = registration.getEvent().getQuotaEuro() == null ? 0 : registration.getEvent().getQuotaEuro();
+        int quota = registration.quotaDovuta();
         if (quota <= 0) {
             registration.setPaymentStatus("FREE");
             registration.setPaidAt(null);
@@ -391,6 +406,12 @@ public class RunClubService {
         }
         if (request.getQuotaEuro() != null && request.getQuotaEuro() < 0) {
             throw new CornerPubException("La quota non può essere negativa.");
+        }
+        if (request.getPostiSenzaMaglietta() != null && request.getPostiSenzaMaglietta() < 0) {
+            throw new CornerPubException("I posti senza maglietta non possono essere negativi.");
+        }
+        if (request.getQuotaSenzaMagliettaEuro() != null && request.getQuotaSenzaMagliettaEuro() < 0) {
+            throw new CornerPubException("La quota senza maglietta non può essere negativa.");
         }
         if (request.getDescrizione() != null && request.getDescrizione().trim().length() > 240) {
             throw new CornerPubException("La descrizione può avere al massimo 240 caratteri.");

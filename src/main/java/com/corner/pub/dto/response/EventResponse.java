@@ -32,6 +32,11 @@ public class EventResponse {
     private String ritmo;
     private boolean annullata;
     private Integer quotaEuro;
+    private Integer postiSenzaMaglietta;
+    private Integer quotaSenzaMagliettaEuro;
+    /** Valorizzati solo negli elenchi Run Club. */
+    private Long postiSenzaMagliettaOccupati;
+    private Long postiSenzaMagliettaDisponibili;
     private String periodoLabel;
     private List<String> prossimeDate;
 
@@ -65,6 +70,8 @@ public class EventResponse {
         this.ritmo = event.getRitmo();
         this.annullata = event.isAnnullata();
         this.quotaEuro = event.getQuotaEuro() == null ? 0 : event.getQuotaEuro();
+        this.postiSenzaMaglietta = event.getPostiSenzaMaglietta() == null ? 0 : event.getPostiSenzaMaglietta();
+        this.quotaSenzaMagliettaEuro = event.getQuotaSenzaMagliettaEuro() == null ? 0 : event.getQuotaSenzaMagliettaEuro();
         this.periodoLabel = RecurrenceSupport.label(
                 event.isRicorrente(),
                 event.effectiveGiorniSettimana(),
@@ -131,6 +138,16 @@ public class EventResponse {
     public void setRitmo(String ritmo) { this.ritmo = ritmo; }
     public boolean isAnnullata() { return annullata; }
     public void setAnnullata(boolean annullata) { this.annullata = annullata; }
+    public Integer getPostiSenzaMaglietta() { return postiSenzaMaglietta; }
+    public void setPostiSenzaMaglietta(Integer postiSenzaMaglietta) { this.postiSenzaMaglietta = postiSenzaMaglietta; }
+    public Integer getQuotaSenzaMagliettaEuro() { return quotaSenzaMagliettaEuro; }
+    public void setQuotaSenzaMagliettaEuro(Integer quotaSenzaMagliettaEuro) { this.quotaSenzaMagliettaEuro = quotaSenzaMagliettaEuro; }
+    public Long getPostiSenzaMagliettaOccupati() { return postiSenzaMagliettaOccupati; }
+    public Long getPostiSenzaMagliettaDisponibili() { return postiSenzaMagliettaDisponibili; }
+    public void setOccupatiSenzaMaglietta(long occupati) {
+        this.postiSenzaMagliettaOccupati = occupati;
+        this.postiSenzaMagliettaDisponibili = Math.max(0, postiSenzaMaglietta - occupati);
+    }
     public Integer getQuotaEuro() { return quotaEuro; }
     public void setQuotaEuro(Integer quotaEuro) { this.quotaEuro = quotaEuro; }
     public String getPeriodoLabel() { return periodoLabel; }

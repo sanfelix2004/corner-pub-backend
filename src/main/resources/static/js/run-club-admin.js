@@ -101,7 +101,7 @@ function renderEvents() {
     return `<article class="event">
       <div class="event-head">${cover}<div>
       <strong>${esc(event.titolo)}</strong>
-      <p>${esc(fmt(event.data))} · ${esc(event.luogo || "")}<br>${esc(event.distanza || "")}${event.ritmo ? " · " + esc(event.ritmo) : ""} · ${esc(moneyLabel(event))} · ${esc(event.postiOccupati || 0)}/${esc(event.postiTotali || "∞")} · liberi ${esc(left)}</p>
+      <p>${esc(fmt(event.data))} · ${esc(event.luogo || "")}<br>${esc(event.distanza || "")}${event.ritmo ? " · " + esc(event.ritmo) : ""} · ${esc(moneyLabel(event))} · ${esc(event.postiOccupati || 0)}/${esc(event.postiTotali || "∞")} · liberi ${esc(left)}${hasNoShirt(event) ? `<br>Senza maglietta: ${esc(event.quotaSenzaMagliettaEuro)} € · ${esc(event.postiSenzaMagliettaOccupati || 0)}/${esc(event.postiSenzaMaglietta)} · liberi ${esc(event.postiSenzaMagliettaDisponibili)}` : ""}</p>
       <span class="badge">${event.annullata ? "Annullata" : "Aperta"}</span>
       </div></div>
       <div>
@@ -114,6 +114,21 @@ function renderEvents() {
   }).join("");
 }
 
+function hasNoShirt(event) {
+  return Boolean(event) && Number(event.postiSenzaMaglietta || 0) > 0;
+}
+
+function fillWalkSeats() {
+  const event = events.find((item) => String(item.id) === document.getElementById("walkEvent").value);
+  document.getElementById("walkSeatWrap").classList.toggle("hidden", !hasNoShirt(event));
+  document.getElementById("walkSeat").innerHTML = hasNoShirt(event)
+    ? `<option value="">Scegli</option>
+       <option value="con"${event.postiDisponibili === 0 ? " disabled" : ""}>Con maglietta · ${esc(event.quotaEuro)} € · liberi ${esc(event.postiDisponibili)}</option>
+       <option value="senza"${event.postiSenzaMagliettaDisponibili === 0 ? " disabled" : ""}>Senza maglietta · ${esc(event.quotaSenzaMagliettaEuro)} € · liberi ${esc(event.postiSenzaMagliettaDisponibili)}</option>`
+    : "";
+  document.getElementById("walkSeat").required = hasNoShirt(event);
+}
+
 function fillForm(event) {
   form.dataset.id = event ? event.id : "";
   form.titolo.value = event ? event.titolo : "";
@@ -124,6 +139,8 @@ function fillForm(event) {
   form.distanza.value = event ? (event.distanza || "") : "";
   form.ritmo.value = event ? (event.ritmo || "") : "";
   form.quotaEuro.value = event ? (event.quotaEuro == null ? 0 : event.quotaEuro) : 5;
+  form.postiSenzaMaglietta.value = event ? (event.postiSenzaMaglietta || 0) : 0;
+  form.quotaSenzaMagliettaEuro.value = event ? (event.quotaSenzaMagliettaEuro || 0) : 0;
   coverInput.value = "";
   removeCover = false;
   syncCoverPreview(event && event.posterUrl ? event.posterUrl : null);
@@ -145,6 +162,8 @@ function payloadFromForm() {
     distanza: String(data.get("distanza") || "").trim(),
     ritmo: String(data.get("ritmo") || "").trim(),
     quotaEuro: Number(data.get("quotaEuro") || 0),
+    postiSenzaMaglietta: Number(data.get("postiSenzaMaglietta") || 0),
+    quotaSenzaMagliettaEuro: Number(data.get("quotaSenzaMagliettaEuro") || 0),
     ricorrente: false
   };
 }
@@ -159,6 +178,7 @@ function fillEventSelects() {
     `<option value="${event.id}">${esc(event.titolo)} · ${esc(fmt(event.data))}</option>`
   ).join("");
   if (selectedId) attendeeEvent.value = String(selectedId);
+  fillWalkSeats();
 }
 
 async function loadEvents() {
@@ -174,12 +194,14 @@ async function loadAttendees(id) {
   detailTitle.textContent = event ? event.titolo + " · " + fmt(event.data) : "Iscritti";
   const rows = await api("/admin/run-club/events/" + id + "/attendees");
   attendeeRows = rows;
-  const quota = event ? Number(event.quotaEuro || 0) : 0;
-  const paidCount = rows.filter((row) => row.paymentStatus === "PAID").length;
-  const dueCount = rows.filter((row) => row.paymentStatus === "PENDING_PAYMENT").length;
+  const quota = rows.some((row) => row.quotaDovuta > 0) || Number((event && event.quotaEuro) || 0) > 0;
+  const total = (status) => rows.filter((row) => row.paymentStatus === status)
+    .reduce((sum, row) => sum + Number(row.quotaDovuta || 0), 0);
+  const noShirtCount = rows.filter((row) => row.senzaMaglietta).length;
   const presentCount = rows.filter((row) => row.checkedInAt).length;
   const tally = `<p class="tally">${rows.length} iscritti · ${presentCount} presenti`
-    + (quota > 0 ? ` · incassati ${paidCount * quota} € · da incassare ${dueCount * quota} €` : " · gratuita")
+    + (hasNoShirt(event) || noShirtCount ? ` · ${rows.length - noShirtCount} con maglietta, ${noShirtCount} senza` : "")
+    + (quota ? ` · incassati ${total("PAID")} € · da incassare ${total("PENDING_PAYMENT")} €` : " · gratuita")
     + "</p>";
   if (!rows.length) {
     attendeesEl.innerHTML = tally + "<p>Nessun iscritto.</p>";
@@ -190,7 +212,7 @@ async function loadAttendees(id) {
     <tbody>${rows.map((row) => `<tr>
       <td><strong>${esc(row.name)} ${esc(row.surname)}</strong><br><code>${esc(row.ticketCode || "")}</code></td>
       <td>${esc(row.phone)}<br>${esc(row.email || "")}</td>
-      <td>${esc(row.paceCategory || "-")}<br>${esc(paymentLabel(row.paymentStatus))}</td>
+      <td>${esc(row.paceCategory || "-")}<br>${esc(paymentLabel(row.paymentStatus))}${row.quotaDovuta > 0 ? " · " + esc(row.quotaDovuta) + " €" : ""}${row.senzaMaglietta ? "<br><strong>Senza maglietta</strong>" : hasNoShirt(event) ? "<br>Con maglietta" : ""}</td>
       <td>${row.checkedInAt ? "Dentro " + esc(fmt(row.checkedInAt)) : "Non ancora"}</td>
       <td class="actions">
         ${row.ticketCode ? `<a class="btn small secondary" href="/api/run-club/tickets/${encodeURIComponent(row.ticketCode)}/pdf">PDF</a>` : ""}
@@ -300,6 +322,8 @@ document.getElementById("newEvent").addEventListener("click", () => {
   formStatus.textContent = "";
 });
 
+document.getElementById("walkEvent").addEventListener("change", fillWalkSeats);
+
 document.getElementById("walkForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = document.getElementById("walkStatus");
@@ -321,6 +345,7 @@ document.getElementById("walkForm").addEventListener("submit", async (event) => 
         email: data.get("email"),
         paceCategory: data.get("paceCategory"),
         note: data.get("note"),
+        senzaMaglietta: data.get("posto") === "senza",
         partecipanti: 1,
         privacyAccepted: true,
         rulesAccepted: true,
@@ -359,7 +384,8 @@ async function submitCheckin(action) {
     const paid = reg.paymentStatus === "PAID" ? "pagato" : reg.paymentStatus === "FREE" ? "gratis" : "da pagare";
     const presence = reg.checkedInAt ? "presente" : "non presente";
     checkinStatus.textContent = (reg.name || "") + " " + (reg.surname || "") + " · " + (event.titolo || "")
-      + " · " + presence + " · " + paid;
+      + " · " + presence + " · " + paid + (reg.quotaDovuta > 0 ? " " + reg.quotaDovuta + " €" : "")
+      + (reg.senzaMaglietta ? " · SENZA maglietta" : hasNoShirt(event) ? " · con maglietta" : "");
     checkinStatus.className = "status ok";
     if (event.id) {
       await loadAttendees(event.id);

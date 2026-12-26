@@ -29,6 +29,10 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     @Query("SELECT COALESCE(SUM(r.partecipanti), 0) FROM EventRegistration r WHERE r.event.id = :eventId")
     Optional<Long> sumPartecipantiByEventId(@Param("eventId") Long eventId);
 
+    /** Iscritti Run Club sui posti a quota ridotta senza maglietta. */
+    @Query("SELECT COALESCE(SUM(r.partecipanti), 0) FROM EventRegistration r WHERE r.event.id = :eventId AND r.senzaMaglietta = true")
+    long sumSenzaMagliettaByEventId(@Param("eventId") Long eventId);
+
     @Query("SELECT COALESCE(SUM(r.partecipanti), 0) FROM EventRegistration r WHERE r.event.id = :eventId AND r.occurrenceDate = :date")
     Optional<Long> sumPartecipantiByEventIdAndOccurrenceDate(@Param("eventId") Long eventId,
                                                              @Param("date") LocalDate date);

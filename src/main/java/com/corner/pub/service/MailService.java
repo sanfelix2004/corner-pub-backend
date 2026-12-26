@@ -214,6 +214,9 @@ public class MailService {
                         + ", siamo il Corner Run Club. Iscrizione confermata per \"" + eventTitle
                         + "\" del " + when + ". Scarica il pass con QR dalla pagina Run Club usando il tuo numero. Ritrovo: "
                         + place + "."
+                        + (reg.isSenzaMaglietta()
+                                ? " Il tuo posto costa " + reg.quotaDovuta() + " euro e non include la maglietta."
+                                : "")
                 : "Ciao " + firstName
                         + ", siamo il Corner Pub. Ti confermiamo l'iscrizione all'evento \"" + eventTitle
                         + "\" del " + when + ". Ti aspettiamo in Piazza Duomo 58, Giovinazzo. A presto!";
@@ -231,6 +234,7 @@ public class MailService {
                                 + row("Email", reg.getEmail())
                                 + row("Passo", reg.getPaceCategory())
                                 + row("Quota", quotaMail(reg))
+                                + (reg.isSenzaMaglietta() ? row("Maglietta", "NON inclusa (posto a quota ridotta)") : "")
                         : "");
 
         String subject = (runClub ? "Nuova iscrizione Run Club · " : "Nuova iscrizione evento · ")
@@ -260,7 +264,7 @@ public class MailService {
     }
 
     private static String quotaMail(EventRegistration reg) {
-        int quota = reg.getEvent().getQuotaEuro() == null ? 0 : reg.getEvent().getQuotaEuro();
+        int quota = reg.quotaDovuta();
         if (quota <= 0) {
             return "Gratis";
         }

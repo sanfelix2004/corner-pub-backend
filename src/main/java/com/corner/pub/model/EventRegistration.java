@@ -92,6 +92,24 @@ public class EventRegistration {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
+    /** True per chi ha preso un posto Run Club a quota ridotta, senza maglietta. */
+    @Column(name = "senza_maglietta")
+    private Boolean senzaMaglietta;
+
+    public boolean isSenzaMaglietta() {
+        return Boolean.TRUE.equals(senzaMaglietta);
+    }
+
+    public void setSenzaMaglietta(Boolean senzaMaglietta) {
+        this.senzaMaglietta = senzaMaglietta;
+    }
+
+    /** Quota dovuta da questo iscritto: dipende dal tipo di posto scelto. */
+    public int quotaDovuta() {
+        Integer quota = isSenzaMaglietta() ? event.getQuotaSenzaMagliettaEuro() : event.getQuotaEuro();
+        return quota == null ? 0 : quota;
+    }
+
     public String getNote() {
         return note;
     }

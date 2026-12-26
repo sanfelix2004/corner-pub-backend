@@ -86,6 +86,14 @@ public class Event {
     @Column(name = "quota_euro")
     private Integer quotaEuro;
 
+    /** Posti extra Run Club a quota ridotta, senza maglietta. Si sommano a postiTotali. Null o 0 = nessuno. */
+    @Column(name = "posti_senza_maglietta")
+    private Integer postiSenzaMaglietta;
+
+    /** Quota in euro dei posti senza maglietta. */
+    @Column(name = "quota_senza_maglietta_euro")
+    private Integer quotaSenzaMagliettaEuro;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -282,5 +290,25 @@ public class Event {
 
     public void setQuotaEuro(Integer quotaEuro) {
         this.quotaEuro = quotaEuro;
+    }
+
+    public Integer getPostiSenzaMaglietta() {
+        return postiSenzaMaglietta;
+    }
+
+    public void setPostiSenzaMaglietta(Integer postiSenzaMaglietta) {
+        this.postiSenzaMaglietta = postiSenzaMaglietta;
+    }
+
+    public Integer getQuotaSenzaMagliettaEuro() {
+        return quotaSenzaMagliettaEuro;
+    }
+
+    public void setQuotaSenzaMagliettaEuro(Integer quotaSenzaMagliettaEuro) {
+        this.quotaSenzaMagliettaEuro = quotaSenzaMagliettaEuro;
+    }
+
+    public boolean hasPostiSenzaMaglietta() {
+        return postiSenzaMaglietta != null && postiSenzaMaglietta > 0;
     }
 }
