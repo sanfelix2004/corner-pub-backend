@@ -16,6 +16,7 @@ const API = {
 const STORAGE = {
   booking: 'consent.booking',
   social: 'consent.social',
+  maps: 'consent.maps',
   eventsPopup: 'eventsPopupShown',
 };
 
@@ -380,14 +381,14 @@ function sortCategories(names) {
 function renderFilters(categories) {
   const names = menu.featured.size ? [FEATURED, ...categories] : categories;
   menuEls.filters.innerHTML = names.map(name =>
-    `<button type="button" class="chip" role="tab" aria-selected="false" data-filter="${esc(name)}">${esc(name)}</button>`
+    `<button type="button" class="chip" aria-pressed="false" data-filter="${esc(name)}">${esc(name)}</button>`
   ).join('');
 }
 
 function syncFilterChips() {
   const searching = menu.query.trim().length > 0;
   $$('.chip', menuEls.filters).forEach(chip => {
-    chip.setAttribute('aria-selected', String(!searching && chip.dataset.filter === menu.filter));
+    chip.setAttribute('aria-pressed', String(!searching && chip.dataset.filter === menu.filter));
   });
 }
 
@@ -402,6 +403,13 @@ function selectCategory(name, { scrollChip = true } = {}) {
     $$('.chip', menuEls.filters)
       .find(chip => chip.dataset.filter === name)
       ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+  // La barra delle categorie è fissa: se la lista è già sopra, riparto dal primo piatto.
+  const bar = $('.menu-bar');
+  const list = menuEls.count;
+  if (bar && list && list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 4) {
+    const top = window.scrollY + list.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    window.scrollTo({ top, behavior: 'auto' });
   }
 }
 
@@ -499,6 +507,38 @@ function openDish(item) {
   openDialog($('#dishDialog'));
 }
 
+/* Smash in homepage: stessi piatti del menù, presi dalla categoria degli smash. */
+function renderSmash() {
+  const row = $('#smashRow');
+  if (!row) return;
+  const list = menu.items.filter(item => /smash/i.test(item.categoryName || ''));
+  toggleSection('smash', ['navSmash', 'mobileNavSmash'], list.length > 0);
+  row.innerHTML = list.map((item, index) => `
+    <li style="--i:${Math.min(index, 6)}">
+      <button type="button" class="smash-card" data-item-id="${esc(item.id)}">
+        <span class="smash-photo">
+          <img src="${esc(photoUrl(item.imageUrl))}" alt="" width="400" height="400" loading="lazy" decoding="async" data-fallback="">
+        </span>
+        <span class="smash-name"><span>${esc(item.titolo)}</span><span class="price">${money(item.prezzo)}</span></span>
+        ${item.descrizione ? `<span class="smash-desc">${esc(item.descrizione)}</span>` : ''}
+      </button>
+    </li>`).join('');
+  row.addEventListener('click', event => {
+    const card = event.target.closest('.smash-card');
+    const item = card && menu.items.find(entry => String(entry.id) === card.dataset.itemId);
+    if (item) openDish(item);
+  });
+  revealObserver ? revealObserver.observe(row) : row.classList.add('is-in');
+
+  // Il burger 3D è il Truffle smash: testo e prezzo restano quelli del menù.
+  const star = list.find(item => /truffle/i.test(item.titolo || ''));
+  if (star) {
+    if (star.descrizione) $('#heroDishDesc').textContent = star.descrizione.trim();
+    $('#heroDishPrice').textContent = money(star.prezzo);
+    $('#heroDishPrice').hidden = false;
+  }
+}
+
 async function loadMenu() {
   if (!menuEls.grid) return;
   try {
@@ -509,6 +549,7 @@ async function loadMenu() {
 
     const categories = sortCategories(menu.items.map(item => item.categoryName));
     renderFilters(categories);
+    renderSmash();
 
     if (!menu.items.length) {
       menuEls.grid.setAttribute('aria-busy', 'false');
@@ -601,7 +642,7 @@ function specialeHtml(item) {
   }
 
   return `
-    <article class="speciale-card" data-reveal>
+    <article class="speciale-card">
       <div class="speciale-inner">
         <div class="speciale-media">
           <img src="${esc(photoUrl(item.immagineUrl))}" alt="${esc(item.titolo || 'Speciale')}" loading="lazy" decoding="async" data-fallback="">
@@ -633,7 +674,6 @@ async function loadSpeciali() {
   toggleSection('specialiSection', ['navSpeciali', 'mobileNavSpeciali'], list.length > 0);
   if (!list.length) return;
   container.innerHTML = list.map(specialeHtml).join('');
-  observeReveal(container);
 }
 
 function initSpeciali() {
@@ -1278,6 +1318,29 @@ async function maybeShowAdvent() {
   }
 }
 
+/* Card di Natale e popup eventi aspettano che il burger sia montato: così non coprono l'apertura del sito. */
+let welcomed = false;
+function welcome() {
+  const hero = $('#top');
+  const run = () => {
+    if (welcomed || $('dialog[open]') || store.get(STORAGE.booking) === null) return;
+    welcomed = true;
+    maybeShowAdvent().then(shown => {
+      if (!shown) maybeShowEventsPopup();
+    });
+  };
+  if (!hero || !('IntersectionObserver' in window)) {
+    run();
+    return;
+  }
+  const watcher = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting || entry.boundingClientRect.bottom > 0) return;
+    watcher.disconnect();
+    run();
+  }, { rootMargin: '-35% 0px 0px 0px' });
+  watcher.observe(hero);
+}
+
 function initEvents() {
   const onTileClick = event => {
     const tile = event.target.closest('.event-tile');
@@ -1689,6 +1752,14 @@ function setSocialEmbeds(enabled) {
   }
 }
 
+function showMap() {
+  const box = $('#map');
+  if (!box || $('iframe', box)) return;
+  box.innerHTML = `<iframe title="Mappa: Corner Pub, Piazza Duomo 58, Giovinazzo"
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6004.951500524103!2d16.67113567672038!3d41.189600371325696!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1347fa6060d4d62f%3A0xaf3c711416f94a0c!2sPiazza%20Duomo%2C%2058%2C%2070054%20Giovinazzo%20BA!5e0!3m2!1sit!2sit!4v1754061927629!5m2!1sit!2sit"
+    loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`;
+}
+
 function openConsent({ required }) {
   if (!consentEls.dialog) return;
   consentEls.booking.checked = store.get(STORAGE.booking) === 'true';
@@ -1700,12 +1771,14 @@ function openConsent({ required }) {
 async function saveConsent() {
   store.set(STORAGE.booking, consentEls.booking.checked);
   store.set(STORAGE.social, consentEls.social.checked);
+  store.set(STORAGE.maps, consentEls.social.checked);
   setSocialEmbeds(consentEls.social.checked);
+  if (consentEls.social.checked) showMap();
+  $('#consentBar').hidden = true;
   syncPrivacyChecks();
   await closeDialog(consentEls.dialog);
   toast('Preferenze salvate');
-  const shown = await maybeShowAdvent();
-  if (!shown) maybeShowEventsPopup();
+  welcome();
 }
 
 function initConsent() {
@@ -1714,7 +1787,7 @@ function initConsent() {
   const social = store.get(STORAGE.social);
 
   if (booking === null || social === null) {
-    openConsent({ required: true });
+    $('#consentBar').hidden = false;
   } else {
     setSocialEmbeds(social === 'true');
     syncPrivacyChecks();
@@ -1725,6 +1798,20 @@ function initConsent() {
     consentEls.booking.checked = true;
     consentEls.social.checked = true;
     saveConsent();
+  });
+  const quick = external => {
+    // La casella della Privacy Policy nei moduli resta da spuntare a mano se si sceglie "Solo necessari".
+    consentEls.booking.checked = external;
+    consentEls.social.checked = external;
+    saveConsent();
+  };
+  $('#barAccept').addEventListener('click', () => quick(true));
+  $('#barRefuse').addEventListener('click', () => quick(false));
+  $('#barChoose').addEventListener('click', () => openConsent({ required: false }));
+  if (store.get(STORAGE.maps) === 'true') showMap();
+  $('#showMap')?.addEventListener('click', () => {
+    store.set(STORAGE.maps, true);
+    showMap();
   });
   $('#openPrivacySettings')?.addEventListener('click', () => openConsent({ required: false }));
 
@@ -1770,7 +1857,7 @@ function initNav() {
 
   const navLinks = $$('.site-nav a[data-nav]');
   const dockLinks = $$('.app-dock a[data-dock]');
-  const sections = ['top', 'specialiSection', 'promotionsSection', 'menu', 'noi', 'book', 'social', 'dove']
+  const sections = ['top', 'smash', 'specialiSection', 'promotionsSection', 'menu', 'noi', 'book', 'social', 'dove']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const order = id => sections.findIndex(section => section.id === id);
@@ -1803,28 +1890,17 @@ function initNav() {
 
 /* ---------- Hero, animazioni, immagini ---------- */
 
-function initHeroVideo() {
-  const video = $('#heroVideo');
-  if (!video || reduceMotion.matches || navigator.connection?.saveData) return;
-
-  const start = () => {
-    video.addEventListener('playing', () => video.classList.add('is-playing'), { once: true });
-    video.src = video.dataset.src;
-    video.play().catch(() => {});
-    if (!('IntersectionObserver' in window)) return;
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
-    }, { threshold: 0.05 }).observe(video);
-  };
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { once: true });
+function initToday() {
+  const { date } = romeNow();
+  const day = parseIsoDate(date);
+  const text = `Oggi, ${day.toLocaleDateString('it-IT', { weekday: 'long' })}: ${day.getDay() === 1 ? 'chiuso' : '18:00 – 00:00'}`;
+  $$('[data-today]').forEach(el => { el.textContent = text; });
 }
 
 let revealObserver = null;
 
 function observeReveal(root = document) {
-  const targets = $$('[data-reveal]:not(.is-in)', root);
+  const targets = $$('[data-press]:not(.is-in)', root);
   if (!revealObserver) {
     targets.forEach(el => el.classList.add('is-in'));
     return;
@@ -1840,7 +1916,7 @@ function initReveal() {
         entry.target.classList.add('is-in');
         revealObserver.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
   }
   observeReveal();
 }
@@ -1897,7 +1973,7 @@ function init() {
   initDialogs();
   initReveal();
   initNav();
-  initHeroVideo();
+  initToday();
   initMenu();
   initSpeciali();
   initPromotions();
@@ -1930,10 +2006,7 @@ function init() {
   loadGate();
   loadEvents();
   initConsent();
-  // Prima la card Avvento (1–23 dicembre), poi il popup eventi.
-  maybeShowAdvent().then(shown => {
-    if (!shown) maybeShowEventsPopup();
-  });
+  welcome();
 }
 
 init();

@@ -1,0 +1,21 @@
+{
+  "name": "corner-burger3d",
+  "private": true,
+  "type": "module",
+  "description": "Smash burger 3D della homepage: genera il modello e il bundle serviti da src/main/resources/static",
+  "scripts": {
+    "model": "python3 build_model.py build && node optimize.mjs",
+    "bundle": "esbuild src/burger3d.js src/hero.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outdir=../../src/main/resources/static/js",
+    "fallback": "node render-fallback.cjs",
+    "build": "npm run model && npm run bundle && npm run fallback && npm run bundle"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "esbuild": "^0.25.0",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.34.0",
+    "three": "^0.180.0"
+  }
+}

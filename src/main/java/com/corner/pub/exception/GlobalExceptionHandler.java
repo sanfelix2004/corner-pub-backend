@@ -18,6 +18,12 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final com.corner.pub.config.NotFoundPage notFoundPage;
+
+    public GlobalExceptionHandler(com.corner.pub.config.NotFoundPage notFoundPage) {
+        this.notFoundPage = notFoundPage;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
         log.warn("Resource not found: {}", ex.getMessage());
@@ -62,8 +68,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
-    public ResponseEntity<Void> handleMissingStatic(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
-        return ResponseEntity.notFound().build();
+    public void handleMissingStatic(org.springframework.web.servlet.resource.NoResourceFoundException ex,
+            jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response)
+            throws java.io.IOException {
+        notFoundPage.write(request, response);
     }
 
     @ExceptionHandler(Exception.class)

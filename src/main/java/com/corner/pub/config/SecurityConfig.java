@@ -70,7 +70,7 @@ public class SecurityConfig {
 
         @Bean
         @Order(2)
-        public SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
+        public SecurityFilterChain webFilterChain(HttpSecurity http, NotFoundPage notFoundPage) throws Exception {
                 http
                                 .headers(headers -> headers.cacheControl(cache -> cache.disable()))
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -88,6 +88,8 @@ public class SecurityConfig {
                                                                 "/uploads/**",
                                                                 "/login.html",
                                                                 "/index.html",
+                                                                "/robots.txt",
+                                                                "/sitemap.xml",
                                                                 "/privacy.html",
                                                                 "/cookie.html",
                                                                 "/conferma-evento.html",
@@ -113,8 +115,13 @@ public class SecurityConfig {
                                                 .logoutSuccessHandler(logoutSuccessHandler())
                                                 .permitAll())
                                 .exceptionHandling(ex -> ex
-                                                .authenticationEntryPoint((request, response, authException) -> response
-                                                                .sendRedirect(loginPageFor(request))));
+                                                .authenticationEntryPoint((request, response, authException) -> {
+                                                        if (isStaffArea(request)) {
+                                                                response.sendRedirect(loginPageFor(request));
+                                                        } else {
+                                                                notFoundPage.write(request, response);
+                                                        }
+                                                }));
 
                 return http.build();
         }
@@ -210,6 +217,13 @@ public class SecurityConfig {
 
         private LogoutSuccessHandler logoutSuccessHandler() {
                 return (request, response, authentication) -> response.sendRedirect(loginPageFor(request));
+        }
+
+        /** Il resto del sito è pubblico: un indirizzo sconosciuto è un 404, non un invito al login. */
+        private static boolean isStaffArea(HttpServletRequest request) {
+                String path = request.getServletPath();
+                return path.startsWith("/admin") || path.startsWith("/run-club-admin")
+                                || path.equals("/login") || path.equals("/logout");
         }
 
         private static String loginPageFor(HttpServletRequest request) {
