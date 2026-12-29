@@ -18,11 +18,25 @@ export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
 
-/* Da qui in poi il burger è chiuso e gira su se stesso. */
-export const BUILT = 0.8;
-
-/* Quanto un ingrediente è sceso (0 = sospeso, 1 = al suo posto): parte piano e atterra in fretta. */
-export function landing(layer, p) {
-  const t = clamp((clamp(p / BUILT) - layer.at[0]) / (layer.at[1] - layer.at[0]));
+/* Quanto un ingrediente è sceso (0 = sospeso, 1 = al suo posto): parte piano e atterra in fretta.
+   build: 0 = tutto sospeso, 1 = burger chiuso. */
+export function landing(layer, build) {
+  const t = clamp((clamp(build) - layer.at[0]) / (layer.at[1] - layer.at[0]));
   return { t, fall: t * t * (1.9 - 0.9 * t) };
+}
+
+export const heightOf = (layer, build) => layer.y + layer.up * (1 - landing(layer, build).fall);
+
+/* Inquadratura: la usano sia la camera 3D sia le immagini 2D di riserva, così coincidono.
+   tilt: inclinazione della pila; span, spanX: quota di schermo da occupare; zoom: quanto ci si avvicina;
+   focus e aim: ingrediente da guardare (quota) e quanto spostarsi verso di lui. */
+export const HALF_FOV = Math.tan((24 * Math.PI) / 360);
+export function framing({ w, h, build, tilt = 0, span = 0.9, spanX = 0.9, zoom = 1, focus = 1, aim = 0 }) {
+  const tall = Math.max(HEIGHT, heightOf(LAYERS[LAYERS.length - 1], build) + 0.77);
+  const c = Math.abs(Math.cos(tilt));
+  const s = Math.abs(Math.sin(tilt));
+  const needH = ((tall * c + 2.1 * s) * 1.06) / (2 * HALF_FOV * span);
+  const needW = (2.35 * c + tall * s) / (2 * HALF_FOV * (w / h) * spanX);
+  const dist = Math.max(needH, needW) / zoom + 0.9;
+  return { tall, dist, shift: (focus - tall / 2) * aim, unit: h / (2 * HALF_FOV * dist) };
 }

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#171d20" />
+  <meta name="theme-color" content="#120b09" />
   <meta name="color-scheme" content="dark" />
 
   <title>Corner Pub Giovinazzo | Smash burger e birre in Piazza Duomo</title>
@@ -30,11 +30,13 @@
   <link rel="icon" href="images/pub-favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="apple-touch-icon" href="images/pub-touch-icon.png" />
 
-  <link rel="preload" href="fonts/anybody-corner.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/caprasimo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="images/3d/burger-separato.webp?v=1" as="image" type="image/webp" fetchpriority="high"
-    media="(prefers-reduced-motion: no-preference)" />
-  <link rel="stylesheet" href="css/corner.css?v=10" />
+  <link rel="preload" href="images/3d/poster-wide.webp?v=2" as="image" type="image/webp" fetchpriority="high"
+    media="(min-width: 640px) and (orientation: landscape) and (prefers-reduced-motion: no-preference)" />
+  <link rel="preload" href="images/3d/poster-tall.webp?v=2" as="image" type="image/webp" fetchpriority="high"
+    media="((max-width: 639px) or (orientation: portrait)) and (prefers-reduced-motion: no-preference)" />
+  <link rel="stylesheet" href="css/corner.css?v=11" />
 
   <script>
     document.documentElement.classList.add('js');
@@ -134,18 +136,17 @@
       <a class="brand" href="#top" aria-label="Corner Pub, torna all'inizio">Corner <em>Pub</em></a>
 
       <nav class="site-nav" aria-label="Sezioni del sito">
-        <a href="#specialiSection" data-nav="specialiSection" id="navSpeciali" hidden>In evidenza</a>
-        <a href="#promotionsSection" data-nav="promotionsSection" id="navPromozioni" hidden>Promozioni</a>
-        <a href="#smash" data-nav="smash" id="navSmash" hidden>Smash</a>
-        <a href="#menu" data-nav="menu">Menù</a>
         <a href="#noi" data-nav="noi">Chi siamo</a>
+        <a href="#burger" data-nav="burger" id="navBurger" hidden>Burger</a>
+        <a href="#promozioni" data-nav="promozioni" id="navPromozioni" hidden>Promozioni</a>
+        <a href="#menu" data-nav="menu">Menù</a>
         <a href="#dove" data-nav="dove">Dove siamo</a>
         <a href="run-club.html">Run Club</a>
       </nav>
 
       <div class="header-actions">
         <a class="btn btn-ghost btn-sm" href="#book">Prenota un tavolo</a>
-        <a class="btn btn-gold btn-sm" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu"
+        <a class="btn btn-main btn-sm" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu"
           target="_blank" rel="noopener">Ordina a domicilio</a>
       </div>
 
@@ -158,10 +159,9 @@
 
   <div class="mobile-nav" id="mobileNav" hidden>
     <nav aria-label="Sezioni del sito">
-      <a href="#specialiSection" id="mobileNavSpeciali" hidden>In evidenza</a>
-      <a href="#promotionsSection" id="mobileNavPromozioni" hidden>Promozioni</a>
-      <a href="#smash" id="mobileNavSmash" hidden>Smash</a>
+      <a href="#burger" id="mobileNavBurger" hidden>Burger</a>
       <a href="#menu">Menù</a>
+      <a href="#promozioni" id="mobileNavPromozioni" hidden>Promozioni</a>
       <a href="#noi">Chi siamo</a>
       <a href="#book">Prenota</a>
       <a href="#book" data-tab-link="myReservationsSection">Le mie prenotazioni</a>
@@ -169,7 +169,7 @@
       <a href="run-club.html">Run Club</a>
     </nav>
     <div class="mobile-nav-actions">
-      <a class="btn btn-gold btn-block" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu"
+      <a class="btn btn-main btn-block" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu"
         target="_blank" rel="noopener">Ordina a domicilio</a>
       <a class="btn btn-ghost btn-block" href="#book">Prenota un tavolo</a>
     </div>
@@ -177,101 +177,114 @@
 
   <main>
 
-    <!-- Hero: il burger si monta con lo scroll. Sorgenti in frontend/burger3d -->
+    <!-- 1. Hero: il burger si monta con lo scroll. Sorgenti in frontend/burger3d -->
     <section class="hero" id="top" data-hero aria-labelledby="heroTitle">
       <div class="hero-stage" data-hero-stage>
-        <div class="hero-word" data-hero-word aria-hidden="true"><span>SMASH</span></div>
-        <img class="hero-poster" data-hero-poster src="images/3d/burger-separato.webp?v=1" alt="" width="900"
-          height="1350" fetchpriority="high" decoding="async" />
-        <img class="hero-still" src="images/3d/burger-montato.webp?v=1" alt="" width="900" height="900" loading="lazy"
+        <div class="hero-ember" aria-hidden="true"></div>
+        <div class="hero-served" data-hero-served aria-hidden="true"></div>
+        <picture>
+          <source media="(max-width: 639px), (orientation: portrait)" srcset="images/3d/poster-tall.webp?v=2" />
+          <img class="hero-poster" data-hero-poster src="images/3d/poster-wide.webp?v=2" alt="" width="1200"
+            height="1200" fetchpriority="high" decoding="async" />
+        </picture>
+        <img class="hero-still" src="images/3d/burger-montato.webp?v=2" alt="" width="900" height="900" loading="lazy"
           decoding="async" />
         <div class="hero-sprites" data-hero-sprites aria-hidden="true"></div>
         <canvas class="hero-canvas" data-hero-canvas aria-hidden="true"></canvas>
-
-        <div class="hero-label" data-hero-label aria-hidden="true"></div>
+        <div class="hero-shade" aria-hidden="true"></div>
 
         <div class="hero-intro" data-hero-intro>
           <h1 class="hero-title" id="heroTitle">Smash burger a Giovinazzo</h1>
-          <div class="hero-side">
-            <p class="hero-lead">Schiacciati sulla piastra e serviti in Piazza Duomo, con una birra accanto. Da martedì
-              a domenica, dalle 18.</p>
-            <div class="hero-cta">
-              <a class="btn btn-gold btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank"
-                rel="noopener">Ordina a domicilio</a>
-              <a class="btn btn-ghost btn-lg" href="#book">Prenota un tavolo</a>
-            </div>
+          <p class="hero-lead">Piazza Duomo 58, da martedì a domenica dalle 18.</p>
+          <div class="hero-cta">
+            <a class="btn btn-main btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina a domicilio</a>
+            <a class="btn btn-ghost btn-lg" href="#book">Prenota un tavolo</a>
           </div>
+        </div>
+
+        <div class="hero-beats" aria-hidden="true">
+          <p class="hero-beat" data-hero-beat><strong>Schiacciata sulla piastra</strong><span>Doppio smash da 80 grammi</span></p>
+          <p class="hero-beat is-right" data-hero-beat><strong>Cheddar su ogni smash</strong><span>Si scioglie mentre la carne è ancora sul fuoco</span></p>
+          <p class="hero-beat" data-hero-beat><strong>Poi il bacon</strong><span>La parte che fa crac</span></p>
+          <p class="hero-beat" data-hero-beat><strong>Maionese al tartufo</strong><span>E il bun americano chiude tutto</span></p>
         </div>
 
         <div class="hero-final" data-hero-final>
           <h2>Truffle smash</h2>
           <p id="heroDishDesc">Bun americano, doppio smash, cheddar, bacon e maionese al tartufo.</p>
-          <p class="price" id="heroDishPrice" hidden></p>
+          <p class="hero-price" id="heroDishPrice" hidden></p>
           <div class="hero-cta">
-            <a class="btn btn-gold btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank"
-              rel="noopener">Ordina a domicilio</a>
-            <a class="btn btn-ghost btn-lg" href="#menu">Vedi il menù</a>
+            <a class="btn btn-paper btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina a domicilio</a>
+            <a class="btn btn-ghost btn-lg" href="#menu">Guarda il menù</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Smash: compilata dal menù del back office, nascosta se la categoria è vuota -->
-    <section class="smash" id="smash" aria-labelledby="smashTitle" hidden>
-      <div class="wrap">
-        <header class="smash-head">
-          <h2 id="smashTitle" data-press>Scegli il tuo smash</h2>
-          <p>Carne pressata sulla piastra rovente finché il bordo diventa crosta. Tocca un burger per ingredienti e
-            allergeni.</p>
-        </header>
-        <ul class="smash-row" id="smashRow"></ul>
-        <div class="smash-actions">
-          <a class="btn btn-dark btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank"
-            rel="noopener">Ordina a domicilio</a>
-          <a class="btn btn-line btn-lg" href="#menu">Vedi tutto il menù</a>
+    <!-- 2. Chi siamo -->
+    <section class="about" id="noi" aria-labelledby="noiTitle">
+      <div class="wrap about-grid">
+        <h2 id="noiTitle" class="statement" data-rise>Noi siamo Corner, l’hamburgeria di Piazza Duomo</h2>
+        <div class="about-side" data-rise>
+          <p>Apriamo alle 18 e chiudiamo a mezzanotte. In mezzo ci sono smash burger, panini, fritti e birre alla spina.</p>
+          <p class="about-today" data-today></p>
         </div>
       </div>
-      <svg class="drip" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 0H1440V34C1418 34 1412 62 1390 62S1362 36 1336 36 1306 118 1278 118 1250 40 1218 40 1176 30 1140 30 1112 78 1086 78 1062 34 1024 34 960 44 930 44 906 158 872 158 842 48 806 48 752 28 712 28 684 92 656 92 630 38 594 38 540 32 508 32 482 134 450 134 424 42 388 42 330 26 296 26 270 70 246 70 222 36 188 36 150 104 122 104 96 40 62 40 30 52 0 52Z" />
-      </svg>
+      <figure class="about-photo">
+        <img data-drift src="images/corner-hamburgeria.webp"
+          srcset="images/corner-hamburgeria-820.webp 820w, images/corner-hamburgeria.webp 1536w" sizes="100vw"
+          width="1536" height="1024" loading="lazy" decoding="async"
+          alt="Tre burger con patatine davanti alla parete con la scritta Corner Hamburgeria" />
+      </figure>
     </section>
 
-    <!-- Speciali di periodo: visibile solo se il backend ne restituisce -->
-    <section class="section section-alt" id="specialiSection" aria-labelledby="specialiTitle" hidden>
+    <!-- 3. I burger: compilata dal menù del back office, nascosta se non ce ne sono -->
+    <section class="burgers" id="burger" aria-labelledby="burgerTitle" hidden>
+      <div class="wrap burgers-head">
+        <h2 id="burgerTitle" data-rise>I nostri burger</h2>
+        <div class="burgers-nav">
+          <button type="button" class="round-btn" id="burgerPrev" aria-label="Burger precedenti"><svg class="icon icon-back" aria-hidden="true"><use href="#i-arrow" /></svg></button>
+          <button type="button" class="round-btn" id="burgerNext" aria-label="Burger successivi"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></button>
+        </div>
+      </div>
+      <ul class="burger-row" id="burgerRow" tabindex="0" aria-label="I nostri burger"></ul>
+    </section>
+
+    <!-- 4. Promozioni attive: speciali, promozioni, eventi e promo del giorno. Nascosta se non c'è nulla -->
+    <section class="section promos" id="promozioni" aria-labelledby="promoTitle" hidden>
       <div class="wrap">
-        <header class="section-head">
-          <h2 id="specialiTitle" data-press>In evidenza</h2>
-        </header>
-        <div class="speciali-grid" id="specialiContainer"></div>
+        <h2 id="promoTitle" class="section-title" data-rise>Adesso al Corner</h2>
+        <div class="day-promo" id="dayPromo" hidden></div>
+        <div id="specialiSection" hidden>
+          <div class="speciali-grid" id="specialiContainer"></div>
+        </div>
+        <div id="promotionsSection" hidden>
+          <div class="chips chips-center" id="promoTitlesList" role="tablist" aria-label="Promozioni"></div>
+          <div id="promoItemsContainer"></div>
+        </div>
+        <div id="eventsSection" hidden>
+          <h3 class="promos-sub">Prossimi eventi</h3>
+          <div class="event-grid" id="eventsHomeGrid"></div>
+        </div>
       </div>
     </section>
 
-    <!-- Promozioni: visibile solo se ci sono promo attive -->
-    <section class="section" id="promotionsSection" aria-labelledby="promoTitle" hidden>
-      <div class="wrap">
-        <header class="section-head">
-          <h2 id="promoTitle" data-press>Le nostre promozioni</h2>
-        </header>
-        <div class="chips chips-center" id="promoTitlesList" role="tablist" aria-label="Promozioni"></div>
-        <div id="promoItemsContainer"></div>
-      </div>
-    </section>
-
-    <section class="section" id="menu" aria-labelledby="menuTitle">
+    <!-- 5. Menù -->
+    <section class="section menu" id="menu" aria-labelledby="menuTitle">
       <div class="wrap">
         <header class="menu-head">
-          <h2 id="menuTitle" data-press>Il menù</h2>
+          <h2 id="menuTitle" data-rise>Il menù</h2>
           <label class="search" for="menuSearch">
             <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
             <span class="sr-only">Cerca nel menù</span>
-            <input type="search" id="menuSearch" placeholder="Cerca un piatto, una birra…" autocomplete="off"
+            <input type="search" id="menuSearch" placeholder="Cerca un piatto o un ingrediente" autocomplete="off"
               enterkeyhint="search" />
           </label>
         </header>
 
         <div class="menu-bar">
           <div class="chips-scroller">
-            <div class="chips" id="categoryFilters" role="group" aria-label="Categorie del menù"></div>
+            <div class="cats" id="categoryFilters" role="group" aria-label="Categorie del menù"></div>
           </div>
         </div>
 
@@ -286,58 +299,105 @@
       </div>
     </section>
 
-    <section class="section about" id="noi" aria-labelledby="noiTitle">
-      <figure class="about-media">
-        <img src="images/corner-hamburgeria.webp" srcset="images/corner-hamburgeria-820.webp 820w, images/corner-hamburgeria.webp 1536w"
-          sizes="100vw" width="1536" height="1024" loading="lazy" decoding="async"
-          alt="Tre burger con patatine davanti alla parete con la scritta Corner Hamburgeria" />
-      </figure>
-      <div class="wrap">
-        <div class="about-grid">
-          <h2 id="noiTitle" data-press>Noi siamo Corner</h2>
-          <p class="about-copy">
-            Selezioniamo personalmente le migliori carni, lavorate artigianalmente ogni mattina dai nostri mastri
-            macellai, e le abbiniamo a impasti e ingredienti freschissimi, preparati in casa con ricette originali.
-            Dalla scelta delle materie prime al tocco finale, è il lavoro del nostro team.
-          </p>
-        </div>
-        <ul class="about-points">
-          <li>
-            <strong>Carni selezionate</strong>
-            <span>Lavorate ogni mattina dai nostri macellai.</span>
-          </li>
-          <li>
-            <strong>Fatto in casa</strong>
-            <span>Impasti e ricette originali, ingredienti freschi.</span>
-          </li>
-          <li>
-            <strong>Birre scelte</strong>
-            <span>Alla spina e in bottiglia, da abbinare a ogni panino.</span>
-          </li>
-        </ul>
+    <!-- 6. Ingredienti e qualità -->
+    <section class="craft" aria-labelledby="craftTitle">
+      <div class="craft-photo">
+        <img data-drift src="images/piastra.webp" width="1280" height="666" loading="lazy" decoding="async"
+          alt="Hamburger sulla piastra con il cheddar che si scioglie" />
+      </div>
+      <div class="wrap craft-body">
+        <h2 id="craftTitle" data-rise>La carne si lavora ogni mattina</h2>
+        <dl class="craft-list">
+          <div data-rise><dt>Carni</dt><dd>Le scegliamo noi. Le lavorano artigianalmente i nostri mastri macellai.</dd></div>
+          <div data-rise><dt>Impasti</dt><dd>Preparati in casa, con ricette originali e ingredienti freschissimi.</dd></div>
+          <div data-rise><dt>Birre</dt><dd>Alla spina e in bottiglia, da abbinare a ogni panino.</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section class="section book" id="book" aria-labelledby="bookTitle">
-      <div class="wrap book-grid">
-        <div class="book-aside">
-          <h2 id="bookTitle" data-press>Prenota un tavolo</h2>
-          <p class="lead">Scegli giorno e orario e conferma in pochi secondi. Per gruppi oltre le 12 persone
-            chiamaci.</p>
+    <!-- 7. Recensioni: solo quelle vere, su Google -->
+    <section class="reviews" aria-labelledby="reviewsTitle">
+      <div class="wrap reviews-grid">
+        <h2 id="reviewsTitle" data-rise>Com’era? Diccelo tu</h2>
+        <div>
+          <p>Le recensioni le lasciamo a chi si è già seduto qui. Leggile su Google, o aggiungi la tua.</p>
+          <a class="btn btn-dark btn-lg" href="https://www.google.com/maps/search/?api=1&amp;query=Corner+Hamburgeria+Piazza+Duomo+58+Giovinazzo"
+            target="_blank" rel="noopener">Recensioni su Google</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Instagram e TikTok: foto del locale, nessun contenuto di terzi in pagina -->
+    <section class="section social" id="social" aria-labelledby="socialTitle">
+      <div class="wrap">
+        <h2 id="socialTitle" class="section-title" data-rise>Il resto lo vedi sui social</h2>
+        <div class="social-wall">
+          <a class="social-card social-ig" href="https://www.instagram.com/corner_giovinazzo/" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg>
+            <span class="social-name">Instagram</span>
+            <span class="social-handle">@corner_giovinazzo</span>
+          </a>
+          <a class="social-card social-tt" href="https://www.tiktok.com/@cornergiovinazzo" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-tiktok" /></svg>
+            <span class="social-name">TikTok</span>
+            <span class="social-handle">@cornergiovinazzo</span>
+          </a>
+          <figure class="social-pic social-pic-a"><img src="images/burger-birra-700.webp" width="700" height="467" loading="lazy" decoding="async" alt="Burger e birra alla spina sul bancone" /></figure>
+          <figure class="social-pic social-pic-b"><img src="images/tavolata.webp" width="1280" height="853" loading="lazy" decoding="async" alt="Tavolata con burger, wrap, alette, patatine e birre" /></figure>
+          <div class="social-dishes" id="socialDishes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Dove siamo -->
+    <section class="section where" id="dove" aria-labelledby="doveTitle">
+      <div class="wrap where-grid">
+        <div class="where-copy">
+          <h2 id="doveTitle" data-rise>Piazza Duomo 58, Giovinazzo</h2>
           <ul class="info-list">
             <li>
               <svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>
-              <div><strong>Da martedì a domenica</strong><span>18:00 – 00:00</span><span data-today></span></div>
+              <div><strong>Da martedì a domenica, 18:00 – 00:00</strong><span data-today></span></div>
             </li>
             <li>
               <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
-              <div><strong>Telefono</strong><a href="tel:+393345926223">+39 334 592 6223</a></div>
+              <div><strong><a href="tel:+393345926223">+39 334 592 6223</a></strong><span>Per gruppi oltre le 12 persone chiamaci</span></div>
             </li>
             <li>
-              <svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg>
-              <div><strong>Indirizzo</strong><span>Piazza Duomo 58, Giovinazzo (BA)</span></div>
+              <svg class="icon" aria-hidden="true"><use href="#i-mail" /></svg>
+              <div><strong><a href="mailto:cornersnc@gmail.com">cornersnc@gmail.com</a></strong></div>
             </li>
           </ul>
+          <div class="where-actions">
+            <a class="btn btn-main" href="https://maps.google.com/?q=Piazza+Duomo+58,+70054+Giovinazzo"
+              target="_blank" rel="noopener">Indicazioni stradali</a>
+            <a class="btn btn-ghost" href="tel:+393345926223">Chiama</a>
+          </div>
+        </div>
+        <div>
+          <div class="map" id="map">
+            <div class="map-cover" id="mapCover">
+              <img src="images/giovinazzo-porto-1000.webp" width="1000" height="750" loading="lazy" decoding="async"
+                alt="Il porto di Giovinazzo con il torrione" />
+              <button type="button" class="btn btn-paper" id="showMap">Mostra la mappa</button>
+              <p>La mappa arriva da Google, che può usare cookie propri. <a href="cookie.html">Cookie Policy</a></p>
+            </div>
+          </div>
+          <button type="button" class="link-btn map-off" id="hideMap" hidden>Non caricare più la mappa</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Prenota o ordina -->
+    <section class="section book" id="book" aria-labelledby="bookTitle">
+      <div class="wrap book-grid">
+        <div class="book-aside">
+          <h2 id="bookTitle" data-rise>Ci vediamo al Corner?</h2>
+          <p class="lead">Scegli giorno e orario: la conferma arriva in pochi secondi.</p>
+          <div class="book-order">
+            <p>Preferisci mangiare a casa?</p>
+            <a class="btn btn-paper btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina su Just Eat</a>
+          </div>
         </div>
 
         <div class="book-card">
@@ -354,7 +414,7 @@
           <div class="tab-panel" id="tavoloForm" role="tabpanel" aria-labelledby="tabTavolo">
             <p class="notice" id="tableFullBanner" role="status" hidden>
               <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
-              <span>Siamo al completo: le prenotazioni tavolo sono momentaneamente chiuse.</span>
+              <span></span>
             </p>
 
             <form id="reservationForm" class="form-grid" novalidate>
@@ -411,7 +471,7 @@
               </label>
 
               <div class="form-actions field-wide">
-                <button type="submit" class="btn btn-gold btn-lg btn-block" data-label="Conferma prenotazione">Conferma
+                <button type="submit" class="btn btn-main btn-lg btn-block" data-label="Conferma prenotazione">Conferma
                   prenotazione</button>
               </div>
             </form>
@@ -420,7 +480,7 @@
           <div class="tab-panel" id="eventoForm" role="tabpanel" aria-labelledby="tabEvento" hidden>
             <p class="notice" id="eventFullBanner" role="status" hidden>
               <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
-              <span>Siamo al completo: le iscrizioni agli eventi sono momentaneamente chiuse.</span>
+              <span></span>
             </p>
             <p class="panel-lead">Scegli la serata e prenota il tuo posto.</p>
             <div class="event-grid" id="eventCardsGrid"></div>
@@ -436,83 +496,9 @@
                 <input id="lookupPhone" type="tel" class="input" placeholder="333 123 4567" inputmode="tel"
                   autocomplete="tel" maxlength="20" required />
               </div>
-              <button type="submit" class="btn btn-gold" data-label="Cerca">Cerca</button>
+              <button type="submit" class="btn btn-main" data-label="Cerca">Cerca</button>
             </form>
             <ul class="res-list" id="reservationsList" aria-live="polite"></ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt social" id="social" aria-labelledby="socialTitle">
-      <div class="wrap">
-        <header class="social-head">
-          <h2 id="socialTitle" data-press>Dicono, fotografano, mangiano</h2>
-          <div class="review-ask">
-            <p>Le recensioni le lasciamo a chi è già passato: leggile su Google, o aggiungi la tua.</p>
-            <a class="btn btn-gold" href="https://www.google.com/maps/search/?api=1&amp;query=Corner+Hamburgeria+Piazza+Duomo+58+Giovinazzo"
-              target="_blank" rel="noopener">Recensioni su Google</a>
-          </div>
-        </header>
-        <div class="social-grid">
-          <article class="social-card">
-            <header class="social-card-head">
-              <span class="social-icon"><svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg></span>
-              <div>
-                <strong>Instagram</strong>
-                <span>@corner_giovinazzo</span>
-              </div>
-              <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/corner_giovinazzo/" target="_blank"
-                rel="noopener">Segui</a>
-            </header>
-            <div class="social-placeholder" id="instagram-placeholder">
-              <p>Per vedere qui le ultime foto attiva i contenuti social.</p>
-              <button type="button" class="btn btn-glass btn-sm" data-enable-social>Mostra Instagram</button>
-            </div>
-            <div class="social-embed" id="instagram-embed-container"></div>
-          </article>
-
-          <article class="social-card">
-            <header class="social-card-head">
-              <span class="social-icon"><svg class="icon" aria-hidden="true"><use href="#i-tiktok" /></svg></span>
-              <div>
-                <strong>TikTok</strong>
-                <span>@cornergiovinazzo</span>
-              </div>
-              <a class="btn btn-ghost btn-sm" href="https://www.tiktok.com/@cornergiovinazzo" target="_blank"
-                rel="noopener">Segui</a>
-            </header>
-            <div class="social-placeholder" id="tiktok-placeholder">
-              <p>Per vedere qui gli ultimi video attiva i contenuti social.</p>
-              <button type="button" class="btn btn-glass btn-sm" data-enable-social>Mostra TikTok</button>
-            </div>
-            <div class="social-embed" id="tiktok-embed-container"></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section where" id="dove" aria-labelledby="doveTitle">
-      <div class="wrap where-grid">
-        <div class="where-copy">
-          <h2 id="doveTitle" data-press>Ci trovi in Piazza Duomo</h2>
-          <address>
-            Piazza Duomo 58<br />
-            70054 Giovinazzo (BA)
-          </address>
-          <p class="where-hours">Da martedì a domenica, 18:00 – 00:00.<br /><span data-today></span></p>
-          <div class="where-actions">
-            <a class="btn btn-gold" href="https://maps.google.com/?q=Piazza+Duomo+58,+70054+Giovinazzo"
-              target="_blank" rel="noopener">Indicazioni stradali</a>
-            <a class="btn btn-ghost" href="tel:+393345926223">Chiama</a>
-          </div>
-        </div>
-        <div class="map" id="map">
-          <div class="map-cover" id="mapCover">
-            <img src="images/giovinazzo-porto-1000.webp" width="1000" height="750" loading="lazy" decoding="async"
-              alt="Il porto di Giovinazzo con il torrione" />
-            <p>La mappa arriva da Google, che può usare cookie propri.</p>
-            <button type="button" class="btn btn-gold" id="showMap">Mostra la mappa</button>
           </div>
         </div>
       </div>
@@ -570,7 +556,6 @@
       <p class="footer-legal">
         <a href="privacy.html">Privacy Policy</a>
         <a href="cookie.html">Cookie Policy</a>
-        <button type="button" class="link-btn" id="openPrivacySettings">Gestisci consensi</button>
       </p>
     </div>
   </footer>
@@ -607,20 +592,6 @@
         </div>
         <p class="dish-sheet-desc" id="dishSheetDesc"></p>
         <div id="dishSheetAllergens"></div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Eventi in programma (mostrato una volta per visita) -->
-  <dialog class="sheet events-sheet" id="eventsDialog" aria-labelledby="eventsWelcomeTitle">
-    <div class="sheet-box">
-      <button type="button" class="sheet-close" data-close aria-label="Chiudi">
-        <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
-      </button>
-      <div class="sheet-body">
-        <h3 id="eventsWelcomeTitle">Prossimi eventi</h3>
-        <p class="sheet-lead">Scegli la serata e prenota il tuo posto.</p>
-        <div class="event-grid" id="eventsDialogGrid"></div>
       </div>
     </div>
   </dialog>
@@ -694,93 +665,9 @@
                 Policy</a>.</span>
           </label>
           <div class="form-actions field-wide">
-            <button type="submit" class="btn btn-gold btn-lg btn-block" data-label="Prenotati">Prenotati</button>
+            <button type="submit" class="btn btn-main btn-lg btn-block" data-label="Prenotati">Prenotati</button>
           </div>
         </form>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Avviso privacy: non blocca la pagina -->
-  <aside class="consent-bar" id="consentBar" aria-label="Cookie e privacy" hidden>
-    <p>Mappa e social arrivano da Google, Instagram e TikTok, che possono usare cookie: li carichiamo solo se vuoi.
-      <a href="cookie.html">Cookie Policy</a></p>
-    <div class="consent-bar-actions">
-      <button type="button" class="btn btn-sm btn-dark" id="barAccept">Accetta tutti</button>
-      <button type="button" class="btn btn-sm btn-dark" id="barRefuse">Solo necessari</button>
-      <button type="button" class="btn btn-sm btn-line" id="barChoose">Scegli</button>
-    </div>
-  </aside>
-
-  <!-- Consenso privacy -->
-  <dialog class="sheet consent-sheet" id="consentDialog" aria-labelledby="consentTitle">
-    <div class="sheet-box">
-      <div class="sheet-body">
-        <h3 id="consentTitle">Cookie e privacy</h3>
-        <p class="sheet-lead">Usiamo i dati solo per le prenotazioni e, se vuoi, per mostrarti in pagina la mappa e i social.
-          Dettagli nella <a href="cookie.html">Cookie Policy</a>.</p>
-
-        <div class="consent-options">
-          <label class="consent-option" for="consentBooking">
-            <input type="checkbox" id="consentBooking" />
-            <span>
-              <strong>Prenotazioni</strong>
-              <small>Necessario per tavoli ed eventi.</small>
-            </span>
-          </label>
-          <label class="consent-option" for="consentSocial">
-            <input type="checkbox" id="consentSocial" />
-            <span>
-              <strong>Contenuti esterni</strong>
-              <small>Google Maps, Instagram e TikTok in pagina.</small>
-            </span>
-          </label>
-        </div>
-
-        <div class="consent-actions">
-          <button type="button" class="btn btn-gold btn-block" id="btnAcceptAll">Accetta tutti</button>
-          <button type="button" class="btn btn-ghost btn-block" id="btnSaveConsent">Salva la mia scelta</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Calendario Avvento: card natalizia -->
-  <dialog class="advent-dialog" id="adventDialog" aria-labelledby="adventTitle">
-    <div class="advent-snow" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <div class="advent-stage" id="adventStage">
-      <canvas class="advent-fx" id="adventFx" aria-hidden="true"></canvas>
-      <button type="button" class="advent-skip" id="adventSkip" aria-label="Chiudi">Chiudi</button>
-      <div class="advent-card" id="adventCard" role="button" tabindex="0" aria-label="Apri la sorpresa di Natale">
-        <div class="advent-card-inner" id="adventCardInner">
-          <div class="advent-face advent-face-front">
-            <div class="advent-ornaments" aria-hidden="true">
-              <span>❄</span><span>🎄</span><span>❄</span>
-            </div>
-            <p class="advent-kicker">Merry Christmas · Corner Pub</p>
-            <div class="advent-gift" aria-hidden="true">🎁</div>
-            <h2 id="adventTitle">Apri la sorpresa</h2>
-            <p class="advent-day-label" id="adventDayLabel">Calendario di Natale</p>
-            <p class="advent-date" id="adventDateLabel"></p>
-            <p class="advent-hint">Tocca e scopri il regalo</p>
-            <div class="advent-lights" aria-hidden="true"></div>
-          </div>
-          <div class="advent-face advent-face-back">
-            <div class="advent-ornaments" aria-hidden="true">
-              <span>⭐</span><span>🎅</span><span>⭐</span>
-            </div>
-            <p class="advent-kicker">Il tuo regalo di Natale</p>
-            <p class="advent-prize" id="adventPrize"></p>
-            <h3 id="adventPrizeTitle"></h3>
-            <p class="advent-prize-desc" id="adventPrizeDesc"></p>
-            <button type="button" class="btn btn-gold advent-close-btn" id="adventCloseBtn">Buon Natale!</button>
-          </div>
-        </div>
       </div>
     </div>
   </dialog>
@@ -794,7 +681,7 @@
         <div class="alert-content" id="alertContent"></div>
         <div class="alert-actions">
           <button type="button" class="btn btn-ghost" id="alertCancel" hidden></button>
-          <button type="button" class="btn btn-gold" id="alertConfirm">Ok</button>
+          <button type="button" class="btn btn-main" id="alertConfirm">Ok</button>
         </div>
       </div>
     </div>
@@ -802,8 +689,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/corner.js?v=10" defer></script>
-  <script type="module" src="js/hero.js?v=1"></script>
+  <script src="js/corner.js?v=11" defer></script>
+  <script type="module" src="js/hero.js?v=2"></script>
 </body>
 
 </html>

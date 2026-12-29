@@ -10,9 +10,12 @@ Il burger è il Truffle smash del menù: nove strati generati da `build_model.py
 | `npm run fallback` | Rifà poster e ritagli 2D fotografando il modello (richiede Playwright) |
 | `npm run build` | Tutto quanto, in ordine |
 
-- `src/layers.js`: ordine, quote e tempi di scroll di ogni ingrediente.
-- `src/hero.js`: scroll, parola "SMASH", etichette, scelta tra 3D, ritagli 2D e immagine ferma.
-- `src/burger3d.js`: luci, materiali e camera.
+- `src/layers.js`: ordine e quote degli ingredienti, più l'inquadratura usata sia dal 3D sia dalle immagini 2D.
+- `src/hero.js`: la regia. Una timeline GSAP legata allo scroll muove camera, luce e testi; sceglie tra 3D, ritagli 2D e
+  immagine ferma. Contiene anche il parallasse delle foto grandi (`data-drift`).
+- `src/burger3d.js`: luci, materiali, piastra, fumo, braci e scintille.
 
 Per provare un livello preciso: `/?burger=3d` oppure `/?burger=sprite`. Dopo una modifica agli asset, alza
 `ASSET_VERSION` in `src/hero.js` e i `?v=` in `index.html`: i file statici restano in cache 30 giorni.
+
+React Three Fiber non è usato: il sito non è in React e aggiungerlo solo per la hero peserebbe senza vantaggi.

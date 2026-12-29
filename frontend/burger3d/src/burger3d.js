@@ -1,12 +1,13 @@
 /* Smash burger 3D della homepage. Modello: build_model.py. */
 import {
-  ACESFilmicToneMapping, BackSide, CanvasTexture, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial,
-  MeshPhysicalMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial,
-  SphereGeometry, SRGBColorSpace, Vector3, Vector4, WebGLRenderer,
+  ACESFilmicToneMapping, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending,
+  DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, PCFShadowMap,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry,
+  SRGBColorSpace, Vector3, Vector4, WebGLRenderer, ZeroFactor,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { BUILT, HEIGHT, LAYERS, landing, lerp, smooth } from './layers.js';
+import { LAYERS, clamp, framing, landing, lerp, smooth } from './layers.js';
 
 const LOOK = {
   corona: { clearcoat: 0.45, clearcoatRoughness: 0.34, normal: 0.9 },
@@ -78,6 +79,136 @@ function material(source, look, uniforms) {
   return m;
 }
 
+/* Luce che si somma alla pagina sotto al canvas: colore pieno, alfa a zero. */
+const glow = {
+  transparent: true, depthWrite: false, blending: CustomBlending,
+  blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+};
+
+/* Braci che salgono e scintille quando la carne tocca la piastra. */
+function embers(count, sparks) {
+  const total = count + sparks * 2;
+  const seed = new Float32Array(total * 4);
+  const kind = new Float32Array(total);
+  let r = 7;
+  const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+  for (let i = 0; i < total; i += 1) {
+    seed.set([rnd(), rnd(), rnd(), rnd()], i * 4);
+    kind[i] = i < count ? 0 : 1 + ((i - count) % 2);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(total * 3), 3));
+  g.setAttribute('seed', new BufferAttribute(seed, 4));
+  g.setAttribute('kind', new BufferAttribute(kind, 1));
+  const m = new ShaderMaterial({
+    ...glow,
+    uniforms: { uTime: { value: 0 }, uFire: { value: 1 }, uPx: { value: 1 }, uHit: { value: new Vector4(0, 0, 0, 0) } },
+    vertexShader: `
+      attribute vec4 seed; attribute float kind;
+      uniform float uTime, uFire, uPx; uniform vec4 uHit;
+      varying float vA; varying float vHot;
+      void main() {
+        vec3 p; float size;
+        if (kind < 0.5) {
+          float k = fract(seed.x + uTime * (0.035 + 0.06 * seed.y));
+          p = vec3((seed.z - 0.5) * 8.0 + sin(uTime * (0.4 + seed.y) + seed.w * 20.0) * 0.35, k * 6.5 - 1.6, (seed.w - 0.6) * 5.0);
+          vA = sin(k * 3.1416) * (0.55 + 0.45 * sin(uTime * (3.0 + seed.x * 6.0) + seed.y * 40.0)) * uFire;
+          size = 0.012 + 0.022 * seed.y * seed.y;
+          vHot = seed.x;
+        } else {
+          vec2 h = kind < 1.5 ? uHit.xy : uHit.zw;
+          float k = h.x; float a = seed.x * 6.2832; float v = 1.2 + 2.2 * seed.y;
+          p = vec3(cos(a) * (0.95 + v * k), h.y + (0.5 + 2.4 * seed.z) * k - 2.6 * k * k, sin(a) * (0.95 + v * k));
+          vA = k <= 0.0 || k >= 1.0 ? 0.0 : (1.0 - k) * (0.4 + 0.6 * seed.w);
+          size = 0.014 + 0.02 * seed.w;
+          vHot = 1.0 - k * 0.6;
+        }
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(1.5, size * uPx * projectionMatrix[1][1] / -mv.z);
+      }`,
+    fragmentShader: `
+      varying float vA; varying float vHot;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        float a = smoothstep(1.0, 0.0, d); a *= a * vA;
+        gl_FragColor = vec4(mix(vec3(1.0, 0.18, 0.03), vec3(1.0, 0.72, 0.32), vHot) * a * 1.6, 0.0);
+      }`,
+  });
+  const points = new Points(g, m);
+  points.frustumCulled = false;
+  return points;
+}
+
+/* Fumo illuminato dalla brace, dietro al burger. */
+function smoke(octaves) {
+  const m = new ShaderMaterial({
+    ...glow, depthTest: true,
+    uniforms: { uTime: { value: 0 }, uFire: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      varying vec2 vUv; uniform float uTime, uFire;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < ${octaves}; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return v; }
+      void main() {
+        vec2 p = (vUv - 0.5) * vec2(2.4, 2.0);
+        float t = uTime * 0.09;
+        vec2 q = vec2(p.x * 1.7, p.y * 1.1 - t * 1.6);
+        float bend = fbm(q + vec2(0.0, -t));
+        float d = fbm(q * 1.4 + vec2(bend * 1.5, -t * 1.8));
+        float shape = smoothstep(1.0, 0.1, length(p * vec2(1.0, 0.95)));
+        float a = smoothstep(0.36, 0.85, d) * shape;
+        vec3 c = mix(vec3(0.85, 0.16, 0.04), vec3(0.75, 0.42, 0.26), smoothstep(-0.8, 0.7, p.y));
+        gl_FragColor = vec4(c * a * uFire * 0.62, 0.0);
+      }`,
+  });
+  const mesh = new Mesh(new PlaneGeometry(9.5, 7.6), m);
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+/* La piastra: acciaio tornito, sfumato ai bordi. */
+function griddle() {
+  const S = 1024;
+  const draw = paint => {
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    paint(c.getContext('2d'));
+    return new CanvasTexture(c);
+  };
+  const rough = draw(ctx => {
+    ctx.fillStyle = '#8a8a8a';
+    ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 900; i += 1) {
+      const g = 95 + Math.random() * 110;
+      ctx.strokeStyle = `rgba(${g},${g},${g},.35)`;
+      ctx.lineWidth = 0.5 + Math.random() * 1.6;
+      ctx.beginPath();
+      const a = Math.random() * 7;
+      ctx.arc(S / 2, S / 2, Math.random() * S * 0.5, a, a + 0.4 + Math.random() * 3);
+      ctx.stroke();
+    }
+  });
+  const alpha = draw(ctx => {
+    const f = ctx.createRadialGradient(S / 2, S / 2, S * 0.16, S / 2, S / 2, S / 2);
+    f.addColorStop(0, '#fff');
+    f.addColorStop(0.45, '#999');
+    f.addColorStop(1, '#000');
+    ctx.fillStyle = f;
+    ctx.fillRect(0, 0, S, S);
+  });
+  const mesh = new Mesh(new CircleGeometry(4.6, 64), new MeshStandardMaterial({
+    color: 0x6a5a52, metalness: 0.95, roughness: 0.62, roughnessMap: rough, bumpMap: rough, bumpScale: 0.6,
+    alphaMap: alpha, transparent: true, depthWrite: false,
+  }));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -0.004;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   const renderer = new WebGLRenderer({
     canvas, alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false,
@@ -104,7 +235,14 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   key.shadow.radius = 5;
   const rim = new DirectionalLight(0xffc98a, 2.2);
   rim.position.set(4.5, 2.6, -4.5);
-  scene.add(key, key.target, rim);
+  // la brace: accesa di notte, spenta quando il burger è servito
+  const fireL = new DirectionalLight(0xff3d12, 0);
+  fireL.position.set(-5, 0.4, -3.4);
+  const fireR = new DirectionalLight(0xff8a3a, 0);
+  fireR.position.set(5, 1.6, -2.6);
+  const under = new DirectionalLight(0xff5a1c, 0);
+  under.position.set(0.6, -4, 2.2);
+  scene.add(key, key.target, rim, fireL, fireR, under);
 
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const source = {};
@@ -112,7 +250,9 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   gltf.scene.traverse(o => { if (o.isMesh) source[o.name || o.parent.name] = o; });
 
   const burger = new Group();
-  scene.add(burger);
+  const stack = new Group();
+  stack.add(burger);
+  scene.add(stack);
   const parts = LAYERS.map(layer => {
     const src = source[layer.mesh];
     const uniforms = { close: { value: new Vector4(9, 0, -9, 0) } };
@@ -143,27 +283,32 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
     new MeshBasicMaterial({ map: new CanvasTexture(pad), transparent: true, depthWrite: false, toneMapped: false }));
   contact.rotation.x = -Math.PI / 2;
   contact.position.y = 0.002;
-  scene.add(floor, contact);
+  const plate = griddle();
+  const fire = embers(lite ? 70 : 170, lite ? 50 : 110);
+  const haze = smoke(lite ? 3 : 5);
+  haze.position.z = -2.4;
+  scene.add(plate, floor, contact, fire, haze);
 
-  const view = { x: 0, y: 0, span: 1, w: 1, h: 1, dpr: 1 };
-  let progress = 0;
-  let spin = 0;
+  const view = { w: 1, h: 1, dpr: 1 };
+  /* Lo stato della scena, mosso dallo scroll (hero.js). mood: 0 = notte sulla brace, 1 = servito. */
+  const shot = { x: 0, y: 0, span: 0.9, spanX: 0.9, build: 0, yaw: 0, tilt: 0, pitch: 0.15, zoom: 1, focus: 1, aim: 0, mood: 0, settle: 0 };
+  let time = 0;
+  let extras = true;
 
-  function pose(p) {
-    const build = Math.min(1, p / BUILT);
-    const turn = smooth(BUILT, 1, p);
-    const local = parts.map(part => landing(part, p));
+  function pose() {
+    const { build, settle } = shot;
+    const local = parts.map(part => landing(part, build));
     parts.forEach((part, i) => {
       const { t, fall } = local[i];
       const y = part.y + part.up * (1 - fall);
       part.now = y;
-      part.holder.position.set(0, y, 0);
       const away = 1 - fall;
+      part.holder.position.set(0, y + Math.sin(time * 0.9 + i * 1.3) * 0.025 * away, 0);
       const side = i % 2 ? 1 : -1;
-      part.holder.rotation.set(0.10 * away * side, (part.turn || 0) + 0.9 * away * side, 0.07 * away * -side);
+      part.holder.rotation.set(0.10 * away * side, (part.turn || 0) + (0.9 * away + Math.sin(time * 0.35 + i) * 0.06 * away) * side, 0.07 * away * -side);
       if (part.press) {
         const k = 1 - smooth(0.55, 1, t);
-        part.holder.scale.set(1 - 0.13 * k, 1 + 0.55 * k, 1 - 0.13 * k);
+        part.holder.scale.set(0.955 - 0.085 * k, 1 + 0.55 * k, 0.955 - 0.085 * k);
       }
       if (part.melt && part.mesh.morphTargetInfluences) part.mesh.morphTargetInfluences[0] = 1 - smooth(0.45, 1, t);
     });
@@ -176,62 +321,77 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
       if (down) { u.z = part.now; u.w = 1 - smooth(0.02, 0.5, (part.now - down.now) - (part.y - down.y)); }
     });
     // piccolo contraccolpo quando il pane chiude il burger
-    const hit = build >= 1 ? Math.exp(-(p - BUILT) * 42) * Math.sin((p - BUILT) * 120) * 0.05 : 0;
+    const hit = settle > 0 ? Math.exp(-settle * 5) * Math.sin(settle * 16) * 0.05 : 0;
     burger.scale.set(1 + hit * 0.5, 1 - hit, 1 + hit * 0.5);
-    burger.rotation.y = -0.35 + 0.75 * build + turn * 1.25 + spin;
-    return { build, turn };
+    burger.rotation.y = -0.35 + shot.yaw;
   }
 
+  /* Scintille: partono quando il primo e il secondo smash toccano terra. */
+  const presses = parts.filter(part => part.press);
+  function sparks() {
+    const k = part => clamp((shot.build - part.at[1] + 0.012) / 0.13);
+    fire.material.uniforms.uHit.value.set(k(presses[0]), presses[0].y, k(presses[1]), presses[1].y);
+  }
+
+  function light() {
+    const night = 1 - shot.mood;
+    const flicker = 1 + 0.07 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.05 * Math.sin(time * 14.7);
+    key.intensity = lerp(2.7, 1.25, night);
+    rim.intensity = lerp(2.2, 0.6, night);
+    scene.environmentIntensity = lerp(0.62, 0.3, night);
+    fireL.intensity = 8.5 * night * flicker;
+    fireR.intensity = 6 * night * (2 - flicker);
+    under.intensity = 1.5 * night * flicker;
+    const lying = smooth(0.32, 0.04, Math.abs(shot.tilt));
+    plate.material.opacity = night * lying;
+    plate.visible = extras && plate.material.opacity > 0.01;
+    floor.material.opacity = 0.34 * lying * (1 - night * 0.6);
+    contact.material.opacity = lying * 0.9;
+    fire.visible = haze.visible = extras;
+    fire.material.uniforms.uTime.value = haze.material.uniforms.uTime.value = time;
+    fire.material.uniforms.uFire.value = night;
+    haze.material.uniforms.uFire.value = night * flicker;
+    fire.material.uniforms.uPx.value = view.h * view.dpr * 0.5;
+  }
+
+  const look = new Vector3();
   function frame() {
-    const { build, turn } = pose(progress);
-    const open = 1 - smooth(0.1, 1, build);
-    const top = parts[parts.length - 1].now + 0.75;
-    const tall = Math.max(HEIGHT, top);
-    const aspect = view.w / view.h;
-    const pitch = lerp(0.17, 0.13, open) + turn * 0.02;
-    // la camera segue l'altezza della pila: sempre tutta dentro l'area assegnata
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    const needH = (tall * 1.06) / (2 * half * view.span);
-    const needW = 2.75 / (2 * half * aspect * view.spanX);
-    const dist = Math.max(needH, needW) + 1.1;
-    const cy = tall * 0.5;
-    camera.aspect = aspect;
-    camera.position.set(0, cy + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
-    camera.lookAt(0, cy, 0);
-    camera.setViewOffset(view.w, view.h, -view.x * view.w, view.y * view.h, view.w, view.h);
+    pose();
+    sparks();
+    const f = framing({ ...view, ...shot });
+    const cy = f.tall * 0.5;
+    stack.position.set(0, cy, 0);
+    stack.rotation.z = -shot.tilt;
+    burger.position.y = -cy;
+    look.set(Math.sin(shot.tilt) * f.shift, cy + Math.cos(shot.tilt) * f.shift, 0);
+    camera.aspect = view.w / view.h;
+    camera.position.set(look.x, look.y + Math.sin(shot.pitch) * f.dist, Math.cos(shot.pitch) * f.dist);
+    camera.lookAt(look);
+    camera.setViewOffset(view.w, view.h, -shot.x * view.w, shot.y * view.h, view.w, view.h);
     camera.updateProjectionMatrix();
-    floor.material.opacity = 0.26;
+    haze.position.y = cy + 0.3;
     key.target.position.set(0, cy * 0.8, 0);
     key.position.set(-3.2, 5.4 + cy * 0.8, 4.2);
+    light();
     renderer.render(scene, camera);
   }
 
   const api = {
     parts,
-    /* x, y: spostamento del centro in frazioni del canvas; span: quota di altezza (e larghezza) occupata dal burger */
-    layout({ width, height, x = 0, y = 0, span = 0.9, spanX = 0.9, dpr = window.devicePixelRatio || 1 }) {
-      Object.assign(view, { x, y, span, spanX, w: width, h: height, dpr: Math.min(dpr, maxDpr) });
+    layout({ width, height, dpr = window.devicePixelRatio || 1 }) {
+      Object.assign(view, { w: width, h: height, dpr: Math.min(dpr, maxDpr) });
       renderer.setPixelRatio(view.dpr);
       renderer.setSize(width, height, false);
     },
     setDpr(dpr) { view.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(view.w, view.h, false); },
     get dpr() { return view.dpr; },
-    set(p, extraSpin = 0) { progress = p; spin = extraSpin; },
-    /* Punto sullo schermo (px) del bordo di un ingrediente: serve alle etichette. */
-    anchor(id, side = 1) {
-      const part = parts.find(entry => entry.id === id);
-      const v = new Vector3(0, part.now + 0.08, 0).project(camera);
-      const e = new Vector3(1.05, part.now + 0.08, 0).project(camera);
-      return { x: (v.x + (e.x - v.x) * side + 1) / 2 * view.w, y: (1 - v.y) / 2 * view.h };
-    },
-    shadows(on) { floor.visible = contact.visible = on; },
+    /* x, y: spostamento del centro in frazioni del canvas; il resto è in "shot". */
+    set(next, seconds = time) { Object.assign(shot, next); time = seconds; },
+    /* Solo il burger, senza piastra, fumo, braci e ombre a terra. */
+    bare(on) { extras = !on; floor.visible = contact.visible = !on; },
     isolate(id) { parts.forEach(part => { part.mesh.visible = !id || part.id === id; }); floor.visible = contact.visible = !id; },
-    /* Pixel per unità e quota del piano d'appoggio: servono ai ritagli 2D di riserva. */
-    scaleAtAxis() {
-      frame();
-      const y = h => (1 - new Vector3(0, h, 0).project(camera).y) / 2 * view.h;
-      return { floor: y(0), unit: y(0) - y(1) };
-    },
+    /* Pixel per unità alla distanza del burger: serve alle immagini di riserva. */
+    unit: () => framing({ ...view, ...shot }).unit,
     render: frame,
     dispose() {
       renderer.dispose();
