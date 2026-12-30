@@ -33,7 +33,7 @@
   <link rel="preload" href="fonts/caprasimo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="images/logo-corner-chiaro.svg" as="image" type="image/svg+xml" fetchpriority="high" />
-  <link rel="stylesheet" href="css/corner.css?v=12" />
+  <link rel="stylesheet" href="css/corner.css?v=13" />
 
   <script>
     document.documentElement.classList.add('js');
@@ -134,9 +134,8 @@
 
       <nav class="site-nav" aria-label="Sezioni del sito">
         <a href="#noi" data-nav="noi">Chi siamo</a>
-        <a href="#burger" data-nav="burger" id="navBurger" hidden>Burger</a>
-        <a href="#promozioni" data-nav="promozioni" id="navPromozioni" hidden>Promozioni</a>
         <a href="#menu" data-nav="menu">Menù</a>
+        <a href="#promozioni" data-nav="promozioni" id="navPromozioni" hidden>Promozioni</a>
         <a href="#dove" data-nav="dove">Dove siamo</a>
         <a href="run-club.html">Run Club</a>
       </nav>
@@ -156,7 +155,6 @@
 
   <div class="mobile-nav" id="mobileNav" hidden>
     <nav aria-label="Sezioni del sito">
-      <a href="#burger" id="mobileNavBurger" hidden>Burger</a>
       <a href="#menu">Menù</a>
       <a href="#promozioni" id="mobileNavPromozioni" hidden>Promozioni</a>
       <a href="#noi">Chi siamo</a>
@@ -179,7 +177,7 @@
       <div class="hero-stage" data-hero-stage>
         <div class="hero-ember" aria-hidden="true"></div>
         <div class="hero-served" data-hero-served aria-hidden="true"></div>
-        <img class="hero-still" src="images/3d/burger-montato.webp?v=3" alt="" width="900" height="900" loading="lazy"
+        <img class="hero-still" src="images/3d/burger-montato.webp?v=4" alt="" width="900" height="900" loading="lazy"
           decoding="async" />
         <div class="hero-sprites" data-hero-sprites aria-hidden="true"></div>
         <canvas class="hero-canvas" data-hero-canvas aria-hidden="true"></canvas>
@@ -191,6 +189,7 @@
           <p class="hero-lead">Hamburger, panini e birre in Piazza Duomo, a Giovinazzo</p>
           <div class="hero-cta">
             <a class="btn btn-main btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina a domicilio</a>
+            <a class="btn btn-ghost btn-lg" href="#menu">Guarda il menù</a>
             <a class="btn btn-ghost btn-lg" href="#book">Prenota un tavolo</a>
           </div>
         </div>
@@ -223,50 +222,9 @@
           <p class="about-today" data-today></p>
         </div>
       </div>
-      <figure class="about-photo">
-        <img data-drift src="images/corner-hamburgeria.webp"
-          srcset="images/corner-hamburgeria-820.webp 820w, images/corner-hamburgeria.webp 1536w" sizes="100vw"
-          width="1536" height="1024" loading="lazy" decoding="async"
-          alt="Tre burger con patatine davanti alla parete con la scritta Corner Hamburgeria" />
-      </figure>
     </section>
 
-    <!-- 3. I burger: compilata dal menù del back office, nascosta se non ce ne sono -->
-    <section class="burgers" id="burger" aria-labelledby="burgerTitle" hidden>
-      <div class="wrap burgers-head">
-        <h2 id="burgerTitle" data-rise>I nostri hamburger</h2>
-        <div class="burgers-nav">
-          <button type="button" class="round-btn" id="burgerPrev" aria-label="Burger precedenti"><svg class="icon icon-back" aria-hidden="true"><use href="#i-arrow" /></svg></button>
-          <button type="button" class="round-btn" id="burgerNext" aria-label="Burger successivi"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></button>
-        </div>
-      </div>
-      <ul class="burger-row" id="burgerRow" tabindex="0" aria-label="I nostri hamburger e panini"></ul>
-      <div class="wrap smash" id="smashBox" hidden>
-        <h3>Ci sono anche gli smash</h3>
-        <ul class="smash-row" id="smashRow"></ul>
-      </div>
-    </section>
-
-    <!-- 4. Promozioni attive: speciali, promozioni, eventi e promo del giorno. Nascosta se non c'è nulla -->
-    <section class="section promos" id="promozioni" aria-labelledby="promoTitle" hidden>
-      <div class="wrap">
-        <h2 id="promoTitle" class="section-title" data-rise>Adesso al Corner</h2>
-        <div class="day-promo" id="dayPromo" hidden></div>
-        <div id="specialiSection" hidden>
-          <div class="speciali-grid" id="specialiContainer"></div>
-        </div>
-        <div id="promotionsSection" hidden>
-          <div class="chips chips-center" id="promoTitlesList" role="tablist" aria-label="Promozioni"></div>
-          <div id="promoItemsContainer"></div>
-        </div>
-        <div id="eventsSection" hidden>
-          <h3 class="promos-sub">Prossimi eventi</h3>
-          <div class="event-grid" id="eventsHomeGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Menù -->
+    <!-- 3. Menù: subito dopo la presentazione -->
     <section class="section menu" id="menu" aria-labelledby="menuTitle">
       <div class="wrap">
         <header class="menu-head">
@@ -296,7 +254,26 @@
       </div>
     </section>
 
-    <!-- 6. Ingredienti e qualità -->
+    <!-- 4. Promozioni attive: speciali, promozioni, eventi e promo del giorno. Nascosta se non c'è nulla -->
+    <section class="section promos" id="promozioni" aria-labelledby="promoTitle" hidden>
+      <div class="wrap">
+        <h2 id="promoTitle" class="section-title" data-rise>Adesso al Corner</h2>
+        <div class="day-promo" id="dayPromo" hidden></div>
+        <div id="specialiSection" hidden>
+          <div class="speciali-grid" id="specialiContainer"></div>
+        </div>
+        <div id="promotionsSection" hidden>
+          <div class="chips chips-center" id="promoTitlesList" role="tablist" aria-label="Promozioni"></div>
+          <div id="promoItemsContainer"></div>
+        </div>
+        <div id="eventsSection" hidden>
+          <h3 class="promos-sub">Prossimi eventi</h3>
+          <div class="event-grid" id="eventsHomeGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Ingredienti e qualità -->
     <section class="craft" aria-labelledby="craftTitle">
       <div class="craft-photo">
         <img data-drift src="images/piastra.webp" width="1280" height="666" loading="lazy" decoding="async"
@@ -312,7 +289,7 @@
       </div>
     </section>
 
-    <!-- 7. Recensioni: solo quelle vere, su Google -->
+    <!-- 6. Recensioni: solo quelle vere, su Google -->
     <section class="reviews" aria-labelledby="reviewsTitle">
       <div class="wrap reviews-grid">
         <h2 id="reviewsTitle" data-rise>Com’era? Diccelo tu</h2>
@@ -324,7 +301,7 @@
       </div>
     </section>
 
-    <!-- 8. Instagram e TikTok: foto del locale, nessun contenuto di terzi in pagina -->
+    <!-- 7. Instagram e TikTok: foto del locale, nessun contenuto di terzi in pagina -->
     <section class="section social" id="social" aria-labelledby="socialTitle">
       <div class="wrap">
         <h2 id="socialTitle" class="section-title" data-rise>Il resto lo vedi sui social</h2>
@@ -686,8 +663,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/corner.js?v=12" defer></script>
-  <script type="module" src="js/hero.js?v=3"></script>
+  <script src="js/corner.js?v=13" defer></script>
+  <script type="module" src="js/hero.js?v=4"></script>
 </body>
 
 </html>

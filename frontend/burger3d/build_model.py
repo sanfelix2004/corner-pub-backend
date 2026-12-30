@@ -65,6 +65,17 @@ def grains(p, density, seed, box, warp=None):
             i[:, 0].reshape(p.shape[:-1]))
 
 
+def clumps(p, size, seed, box, warp=None, k=4):
+    """Grumi morbidi che si fondono tra loro (macinato): altezza in [0, 1] e indice del grumo."""
+    lo, hi = np.array(box[0]), np.array(box[1])
+    pts = np.random.default_rng(seed).uniform(lo, hi, (int(np.prod(hi - lo) / size ** 3 * 1.4), 3))
+    q = p if warp is None else p + warp
+    d, i = cKDTree(pts).query(q.reshape(-1, 3).astype(np.float32), k=k, workers=-1)
+    amp = np.random.default_rng(seed + 1).uniform(0.45, 1.0, len(pts))
+    h = (np.exp(-3.6 * (d / size) ** 2) * amp[i]).sum(-1)
+    return np.clip(h, 0, 1).reshape(p.shape[:-1]), i[:, 0].reshape(p.shape[:-1])
+
+
 def profile(points, n=400):
     """Curva (r, y) ricampionata a passo costante: s in [0, 1]."""
     pts = np.array(points, float)
@@ -111,7 +122,7 @@ def bun_shell(prof, flip, seed):
         if fine:
             wr = np.abs(N2.fbm(q, 9, 3)) * side
             dim = grains(p, 260, 5 + seed, ((-1.2, -0.1, -1.2), (1.2, 0.9, 1.2)))[0]
-            h = (0.0021 * N2.fbm(q, 13, 4) + 0.0004 * N(p, 60) - 0.0016 * (1 - smooth(0, 0.5, wr)) * side
+            h = (0.0026 * N2.fbm(q, 13, 5) + 0.0009 * N.fbm(p, 55, 2) - 0.0016 * (1 - smooth(0, 0.5, wr)) * side
                  - 0.0022 * (1 - smooth(0.008, 0.03, dim)))
             p = p + d * h[..., None]
         t = s if not flip else s
@@ -126,7 +137,7 @@ def bun_shell(prof, flip, seed):
         freckle = 1 - smooth(0.004, 0.022, grains(p, 700, 9 + seed, ((-1.2, -0.1, -1.2), (1.2, 0.9, 1.2)))[0])
         col = mix(col, rgb("#8a4316"), 0.35 * freckle)
         col = col * (1 + 0.11 * fine_blot + 0.03 * N(p, 60))[..., None]
-        rough = 0.44 + 0.22 * smooth(0.55, 1.0, t) + 0.13 * fine_blot
+        rough = 0.50 + 0.20 * smooth(0.55, 1.0, t) + 0.13 * fine_blot
         if flip:
             p = p * [1, -1, 1] + [0, H, 0]
             rough = rough + 0.12
@@ -162,36 +173,53 @@ def patty_edge(th):
     return 1 + 0.03 * N(c, 1.6) + 0.022 * N2(c, 4.5) + 0.012 * N(c, 11.0)
 
 
+FLAT = 0.40   # quota della texture riservata alla faccia piatta: il resto va al fianco, che è la parte in vista
+
+
 def patty_side(sign):
     def f(s, th, fine):
         s1 = np.clip(s, 0, 1)
         k = patty_edge(th)
-        # sezione: piatta al centro, fianco tondo
-        a = np.clip((s1 - 0.66) / 0.34, 0, 1)
-        r = PATTY_R * k * np.where(s1 < 0.66, s1 / 0.66 * 0.84, 0.84 + 0.16 * np.sin(a * np.pi / 2) ** 0.9)
-        y = 0.5 * PATTY_H * np.where(s1 < 0.66, 1, np.cos(a * np.pi / 2) ** 0.8)
+        a = np.clip((s1 - FLAT) / (1 - FLAT), 0, 1)
+        r = PATTY_R * k * np.where(s1 < FLAT, s1 / FLAT * 0.86, 0.86 + 0.14 * np.sin(a * np.pi / 2) ** 0.9)
+        y = 0.5 * PATTY_H * np.where(s1 < FLAT, 1, np.cos(a * np.pi / 2) ** 0.75)
         p = xyz(r, sign * y, th)
         d = xyz(np.cos(np.pi / 2 * (1 - a)), sign * np.sin(np.pi / 2 * (1 - a)), th)
-        lump = 0.030 * N.fbm(p, 4.2, 2) * (0.45 + 0.55 * a)
-        p = p + d * lump[..., None]
-        w = 0.03 * np.stack([N2(p, 9, i * 5.0) for i in range(3)], -1)
-        box = ((-1.3, -0.35, -1.3), (1.3, 0.35, 1.3))
-        d1, e1, i1 = grains(p, 1500, 77, box, w)
-        big = 1 - smooth(0.0, 0.085, d1)
-        gap = smooth(0.0, 0.035, e1)
-        p = p + d * (0.026 * (big - 0.4) * (0.5 + 0.5 * a))[..., None] * (1.0 if fine else 0.8)
-        d2, e2, _ = grains(p, 16000, 78, box, w * 0.6)
-        fb = N2.fbm(p, 17, 4, 0.6)
-        if fine:
-            p = p + d * (0.014 * (gap - 1) + 0.007 * (1 - smooth(0, 0.035, d2)) + 0.0045 * fb)[..., None]
-        tone = np.random.default_rng(3).uniform(-1, 1, 200000)[i1 % 200000]
-        crust = np.clip(0.52 + 0.30 * N.fbm(p, 3.4, 3) + 0.17 * tone + 0.16 * fb, 0, 1)
-        col = mix(rgb("#c98f6b"), rgb("#a0684a"), smooth(0.05, 0.45, crust))
-        col = mix(col, rgb("#74432d"), smooth(0.4, 0.8, crust))
-        col = mix(col, rgb("#3a1d12"), smooth(0.8, 1.1, crust))
-        col = mix(col, rgb("#371a10"), 0.7 * (1 - gap))
-        juicy = smooth(0.1, 0.8, N.fbm(p, 6.0, 2) + 0.2)
-        rough = 0.62 - 0.30 * juicy * gap + 0.12 * fb
+        side = smooth(0.15, 0.7, a)
+        p = p + d * (0.026 * N.fbm(p, 3.6, 2) * (0.4 + 0.6 * a))[..., None]
+        box = ((-1.3, -0.4, -1.3), (1.3, 0.4, 1.3))
+        w = 0.035 * np.stack([N2(p, 5.5, i * 5.0) for i in range(3)], -1)
+        w = w + 0.016 * np.stack([N2(p, 15, 40 + i * 5.0) for i in range(3)], -1)
+        big, i1 = clumps(p, 0.125, 77, box, w)
+        # la piastra schiaccia le cime sulle facce
+        big = big * side + np.minimum(big, 0.62) * (1 - side)
+        p = p + d * (0.075 * (big - 0.45) * (0.45 + 0.55 * side))[..., None] * (1.0 if fine else 0.85)
+        if not fine:
+            z = np.zeros_like(s1)
+            return p + [0, PATTY_H / 2, 0], np.zeros(p.shape), z
+        small, i2 = clumps(p, 0.052, 78, box, 0.8 * w)
+        fb = N2.fbm(p, 15, 5, 0.62)
+        ridge = 1 - np.abs(N.fbm(p + w, 21, 3, 0.55))
+        crumb = N.fbm(p, 48, 2)
+        p = p + d * (0.034 * (small - 0.5) + 0.006 * (ridge - 0.7) + 0.005 * fb + 0.0016 * crumb)[..., None]
+        h = 0.45 * big + 0.45 * small + 0.10 * ridge
+        tone = np.random.default_rng(3).uniform(-1, 1, 200000)
+        patch = N.fbm(p, 2.6, 4)
+        base = np.clip(0.5 + 0.34 * patch + 0.16 * tone[i1 % 200000] + 0.10 * tone[i2 % 200000] + 0.2 * fb, 0, 1)
+        col = mix(rgb("#a97553"), rgb("#7e4d34"), smooth(0.1, 0.55, base))
+        col = mix(col, rgb("#593221"), smooth(0.5, 0.95, base))
+        # crosta: scura dove la carne ha toccato la piastra, a chiazze sul fianco
+        sear = smooth(0.46, 0.86, h + 0.30 * patch + 0.12 * fb - 0.16 * side)
+        col = mix(col, rgb("#3a1f13"), 0.78 * sear)
+        col = mix(col, rgb("#23110a"), 0.55 * smooth(0.72, 1.0, h + 0.4 * patch - 0.1 * side))
+        # nei solchi resta il succo, rossastro e lucido
+        deep = 1 - smooth(0.20, 0.44, h)
+        col = mix(col, rgb("#3c170d"), 0.72 * deep)
+        fat = smooth(0.62, 0.80, N2.fbm(p + 0.6 * w, 11, 3) * 0.5 + 0.38) * (1 - sear)
+        col = mix(col, rgb("#c99b74"), 0.42 * fat)
+        col = col * (1 + 0.10 * crumb)[..., None]
+        juicy = smooth(0.0, 0.7, N.fbm(p, 5.0, 3))
+        rough = 0.66 - 0.26 * juicy - 0.16 * deep + 0.10 * fb
         return p + [0, PATTY_H / 2, 0], col, rough
     return f
 
@@ -270,10 +298,16 @@ def blob(a, seed, drip, count=6):
 
 
 def cheddar(p, s, th, fine):
-    v = N.fbm(p, 2.5, 3)
-    col = mix(rgb("#f2a221"), rgb("#f7b63a"), np.clip(0.5 + 0.5 * v, 0, 1))
-    col = mix(col, rgb("#e58a12"), 0.5 * smooth(0.75, 1, s))
-    return col, 0.30 + 0.08 * N2.fbm(p, 7, 2), None
+    v = N.fbm(p, 2.5, 4)
+    f = N2.fbm(p, 24, 3)
+    col = mix(rgb("#ee9a1e"), rgb("#f6b23c"), np.clip(0.5 + 0.55 * v, 0, 1))
+    col = mix(col, rgb("#dd7f12"), 0.45 * smooth(0.8, 1, s))
+    col = mix(col, rgb("#fbcb6a"), 0.25 * smooth(0.25, 0.9, N.fbm(p, 9, 3)))
+    # bollicine d'olio
+    d, _, i = grains(p, 420, 61, ((-1.5, -0.9, -1.5), (1.5, 0.3, 1.5)))
+    size = np.random.default_rng(8).uniform(0.0, 0.017, 4096)[i % 4096]
+    pit = 1 - smooth(0.6, 1.0, d / (size + 1e-6))
+    return col * (1 + 0.035 * f)[..., None], 0.36 + 0.10 * N2.fbm(p, 6, 3) - 0.1 * pit, 0.0016 * f - 0.004 * pit
 
 
 def mayo(p, s, th, fine):
@@ -299,24 +333,33 @@ def lettuce(sign):
         q = np.stack([np.cos(th), np.sin(th), 0.55 * s1], -1)
         big = np.sin(7 * th + 2.6 * N(c, 1.7) + 1.2 * s1)
         fine_w = np.sin(18 * th + 4.0 * N2(c, 2.3) - 2.0 * s1)
-        y = k * (0.045 * big + 0.062 * fine_w * k * (0.75 + 0.5 * N2(c, 3.1)) + 0.035 * N2(q, 8.0)) - 0.035 * smooth(0.8, 1.0, s1)
-        r = r + k * 0.055 * np.cos(18 * th + 4.0 * N2(c, 2.3) - 2.0 * s1 + 0.6)
+        frill = np.sin(31 * th + 5.0 * N(c, 3.0) + 1.5 * s1) * smooth(0.82, 1.0, s1)
+        y = k * (0.045 * big + 0.036 * fine_w * k * (0.75 + 0.5 * N2(c, 3.1)) + 0.035 * N2(q, 8.0)) - 0.02 * smooth(0.8, 1.0, s1)
+        y = y + 0.026 * frill * (0.8 + 0.6 * N2(c, 5.0))
+        r = r + k * 0.065 * np.cos(18 * th + 4.0 * N2(c, 2.3) - 2.0 * s1 + 0.6)
         p = xyz(r, y, th)
         e = np.sqrt(np.clip(1 - np.clip((s1 - 0.97) / 0.03, 0, 1) ** 2, 0, 1))
-        # nervature a ventaglio, che si dividono verso il bordo
-        warp = 0.35 * N2(p, 3.0)
-        rib = np.abs(np.sin(6.5 * th + warp + 0.6 * N(p, 1.6)))
-        rib2 = np.abs(np.sin(19 * th + 2.2 * warp + 1.5 * N(p, 2.6)))
-        vein = (1 - smooth(0.0, 0.13, rib)) * (1 - 0.6 * s1) + 0.45 * (1 - smooth(0.0, 0.22, rib2)) * smooth(0.35, 0.7, s1)
-        fb = N2.fbm(p, 9, 4)
+        # nervature: coste a ventaglio e una rete fitta, con la foglia che si gonfia tra l'una e l'altra
+        flat = xyz(1.17 * s1, np.zeros_like(s1), th)
+        w = 0.05 * np.stack([N2(flat, 5, i * 5.0) for i in range(3)], -1) * [1, 0, 1]
+        box = ((-1.35, -0.001, -1.35), (1.35, 0.001, 1.35))
+        _, e1, _ = grains(flat, 55000, 71, box, w)
+        _, e2, _ = grains(flat, 330000, 72, box, 0.6 * w)
+        rib = np.abs(np.sin(4.5 * th + 0.8 * N2(flat, 1.7) + 0.5 * N(flat, 4.0)))
+        rib = (1 - smooth(0.0, 0.10, rib * s1)) * smooth(1.0, 0.55, s1)
+        net1 = 1 - smooth(0.0, 0.032, e1)
+        net2 = 1 - smooth(0.0, 0.014, e2)
+        fb = N2.fbm(flat, 7, 5)
         p = p + np.array([0, 1, 0]) * (sign * 0.011 * e)[..., None]
         if fine:
-            p = p + np.array([0, 1, 0]) * (0.010 * fb + 0.009 * N(p, 26) - 0.010 * sign * vein)[..., None]
-        pale = np.clip(1.15 - 1.25 * s1 + 0.5 * vein + 0.12 * fb, 0, 1)
-        col = mix(rgb("#5f8f25"), rgb("#bdd06a"), smooth(0.1, 0.85, pale))
-        col = mix(col, rgb("#3f6e14"), 0.55 * smooth(0.86, 1.0, s1) * np.clip(0.7 + 0.6 * fb, 0, 1))
-        col = mix(col, rgb("#d9e59a"), 0.35 * np.clip(vein, 0, 1))
-        return p + [0, 0.02, 0], col * (1 + 0.10 * fb)[..., None], 0.42 + 0.12 * fb
+            puff = 0.020 * smooth(0.0, 0.11, e1) + 0.0045 * smooth(0.0, 0.04, e2) + 0.004 * fb
+            p = p + np.array([0, 1, 0]) * (puff - 0.006 * net1 + 0.012 * rib)[..., None]
+        pale = np.clip(1.05 - 1.05 * s1 + 0.22 * fb, 0, 1)
+        col = mix(rgb("#4c7d18"), rgb("#a9c455"), smooth(0.05, 0.8, pale))
+        col = mix(col, rgb("#2c560b"), 0.65 * smooth(0.80, 1.0, s1) * np.clip(0.75 + 0.7 * fb, 0, 1))
+        col = mix(col, rgb("#c6d98a"), np.clip(0.55 * net1 + 0.24 * net2, 0, 1))
+        col = mix(col, rgb("#e6ebc0"), 0.75 * rib)
+        return p + [0, 0.02, 0], col * (1 + 0.20 * fb)[..., None], 0.44 + 0.12 * fb - 0.05 * net1
     return f
 
 
@@ -330,11 +373,11 @@ def bacon(seed):
         L, W = 1.16 + 0.05 * (seed % 2), 0.215
         x = (u - 0.5) * 2 * L
         c = np.stack([x, np.full_like(x, seed * 2.0), v * W], -1)
-        width = W * (1 + 0.16 * N(np.stack([x, 0 * x + seed, 0 * x], -1), 1.7))
+        width = W * (1 + 0.16 * N(np.stack([x, 0 * x + seed, 0 * x], -1), 1.7) + 0.05 * N2(np.stack([x, np.sign(v) + seed, 0 * x], -1), 6.0))
         tip = np.sqrt(np.clip(1 - np.clip((np.abs(u - 0.5) * 2 - 0.86) / 0.14, 0, 1) ** 2.6, 0, 1))
         width = width * (0.35 + 0.65 * tip)
         z = v * width + 0.05 * np.sin(x * 2.1 + ph[0])
-        ripple = 0.055 * np.sin(x * 6.3 + ph[1] + 0.8 * v) + 0.034 * np.sin(x * 11 + ph[2] - 1.1 * v)
+        ripple = 0.052 * np.sin(x * 6.3 + ph[1] + 0.8 * v) + 0.034 * np.sin(x * 11 + ph[2] - 1.1 * v) + 0.016 * np.sin(x * 21 + ph[5] + 2.4 * v)
         r = np.hypot(x, z)
         droop = -0.75 * np.maximum(r - 0.95, 0) ** 1.25
         curl = 0.045 * v ** 2 * np.sin(x * 4 + ph[3])
@@ -342,17 +385,24 @@ def bacon(seed):
         endcap = np.sqrt(np.clip(1 - np.clip((np.abs(u - 0.5) * 2 - 0.985) / 0.015, 0, 1) ** 2, 0, 1))
         t = 0.024 * np.sqrt(np.clip(1 - np.abs(v) ** 6, 0, 1)) * endcap
         q = np.stack([x * 0.55, np.full_like(x, seed * 3.0), z * 5.5], -1)
-        wv = v * 2.3 + 0.55 * N.fbm(q, 0.9, 3)
-        fat = smooth(0.05, 0.75, np.sin(wv * 3.0 + ph[4]) + 0.35 * N2.fbm(q, 2.0, 3))
-        cr = N2.fbm(np.stack([x, z, 0 * x + seed], -1), 9, 4)
+        g = np.stack([x, z, 0 * x + seed], -1)
+        wv = v * 2.2 + 0.85 * N.fbm(q, 0.9, 4)
+        fat = smooth(-0.05, 0.55, np.sin(wv * 2.9 + ph[4]) + 0.42 * N2.fbm(q, 2.2, 4) + 0.16 * N.fbm(g, 14, 3))
+        cr = N2.fbm(g, 8, 5)
+        fibre = N.fbm(np.stack([x * 2.2, 0 * x + seed, z * 26], -1), 1.0, 4)
+        edge = smooth(0.62, 1.0, np.abs(v) + 0.16 * cr)
+        burnt = smooth(0.35, 0.95, N.fbm(g, 3.1, 4) + 0.55 * edge)
         if fine:
-            t = t + 0.005 * fat + 0.0035 * cr + 0.003 * N2(np.stack([x * 3, 0 * x + seed, z], -1), 22)
+            blister = smooth(0.15, 0.8, N.fbm(g, 17, 3))
+            t = t + fat * (0.006 + 0.007 * blister) + (1 - fat) * 0.0045 * fibre + 0.0045 * cr + 0.0016 * N2.fbm(g, 40, 2)
         p = np.stack([x, y + side * t, z], -1)
-        lean = mix(rgb("#96442a"), rgb("#5e2415"), np.clip(0.5 + 0.55 * cr, 0, 1))
-        fatc = mix(rgb("#dda066"), rgb("#b96f38"), np.clip(0.5 + 0.6 * cr, 0, 1))
+        lean = mix(rgb("#93401f"), rgb("#5f2811"), np.clip(0.5 + 0.45 * fibre + 0.35 * cr, 0, 1))
+        fatc = mix(rgb("#e6bd88"), rgb("#c98a4a"), np.clip(0.45 + 0.65 * cr + 0.3 * edge, 0, 1))
         col = lean * (1 - fat[..., None]) + fatc * fat[..., None]
-        col = mix(col, rgb("#4a140b"), 0.7 * smooth(0.8, 1.0, np.abs(v)) + 0.5 * smooth(0.93, 1.0, np.abs(u - 0.5) * 2))
-        return p, col, 0.36 - 0.1 * fat + 0.1 * cr
+        col = mix(col, rgb("#6b3216"), 0.75 * burnt * fat)
+        col = mix(col, rgb("#32100a"), 0.72 * burnt * (1 - fat) + 0.35 * smooth(0.9, 1.0, np.abs(v)))
+        col = mix(col, rgb("#3d160c"), 0.5 * smooth(0.94, 1.0, np.abs(u - 0.5) * 2))
+        return p, col * (1 + 0.10 * cr)[..., None], 0.40 - 0.10 * fat + 0.14 * cr + 0.12 * burnt
     return f
 
 
@@ -570,14 +620,14 @@ def build(path, q, tex):
 
     bun("corona", CROWN, False, 1)
     bun("base", HEEL, True, 2)
-    two_sided("hamburger", patty_side(1), patty_side(-1), big, n(220), n(56), bias=0.7)
+    two_sided("hamburger", patty_side(1), patty_side(-1), big, n(240), n(64))
     two_sided("insalata", lettuce(1), lettuce(-1), big, n(330), n(40), bias=0.6)
     flat = sheet(3, square(0.98, 9, 21, 0.0), 1.0, 0.05, cheddar, melted=False)
     m = sheet(3, square(1.0, 5, 21, 0.30), 0.985, 0.05, cheddar)
     two_sided("cheddar", m(1), m(-1), small, n(220), n(44), flat, bias=0.8)
     m = sheet(8, blob(0.68, 8, 0.44, 7), 0.95, 0.065, ketchup)
     two_sided("ketchup", m(1), m(-1), small, n(180), n(34), bias=0.8)
-    m = sheet(9, blob(0.90, 17, 0.12, 7), 0.96, 0.05, mayo)
+    m = sheet(9, blob(0.88, 17, 0.10, 7), 1.02, 0.045, mayo)
     two_sided("maionese", m(1), m(-1), small, n(180), n(38), bias=0.8)
 
     # quattro fette, due texture
@@ -602,7 +652,7 @@ def build(path, q, tex):
 
 if __name__ == "__main__":
     from multiprocessing import Process
-    jobs = [("burger-raw.glb", 0.8, 1024), ("burger-lite-raw.glb", 0.45, 512)]
+    jobs = [("burger-raw.glb", 0.9, 1536), ("burger-lite-raw.glb", 0.5, 768)]
     if "--lite" in sys.argv:
         jobs = jobs[1:]
     ps = [Process(target=build, args=(OUT / name, q, tex)) for name, q, tex in jobs]

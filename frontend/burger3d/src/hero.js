@@ -8,7 +8,7 @@ import sprites from './sprites.json';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const ASSET_VERSION = '3';
+const ASSET_VERSION = '4';
 const DIR = '/images/3d/';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -269,7 +269,7 @@ function start() {
     const lite = coarse || size.w < 900 || (navigator.deviceMemory || 8) <= 4;
     const { mountBurger } = await import(`/js/burger3d.js?v=${ASSET_VERSION}`);
     burger = await mountBurger({
-      canvas, lite, url: `${DIR}${lite ? 'burger-lite' : 'burger'}.glb?v=2`, maxDpr: lite ? 1.75 : 2,
+      canvas, lite, url: `${DIR}${lite ? 'burger-lite' : 'burger'}.glb?v=3`, maxDpr: lite ? 1.75 : 2,
     });
     burger.layout({ width: size.w, height: size.h });
     canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); useSprites(); }, { once: true });

@@ -789,6 +789,16 @@ h3 {
   line-height: 1;
 }
 
+.hero-intro .hero-cta {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+.hero-intro .btn {
+  padding-inline: clamp(0.9rem, 1.6vw, 2rem);
+  font-size: clamp(0.85rem, 1.1vw, 1.15rem);
+}
+
 @media (max-width: 639px), (orientation: portrait) {
   .hero {
     height: 520vh;
@@ -823,6 +833,14 @@ h3 {
   .hero-logo {
     --logo-w: min(84vw, 44rem);
     top: 38%;
+  }
+
+  .hero-intro .btn {
+    font-size: 1rem;
+  }
+
+  .hero-intro .hero-cta {
+    flex-wrap: wrap;
   }
 
   .hero-final h2 {
@@ -863,6 +881,12 @@ h3 {
   }
 }
 
+@media (max-width: 599px) {
+  .hero-intro .btn:first-child {
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 639px) and (max-height: 700px) {
   .hero-intro .hero-lead {
     display: none;
@@ -883,8 +907,22 @@ h3 {
     font-size: 0.95rem;
   }
 
-  .hero-lead {
-    font-size: 0.95rem;
+  .hero-intro .hero-lead {
+    display: none;
+  }
+
+  .hero-intro .hero-cta {
+    flex-wrap: wrap;
+  }
+
+  .hero-intro .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.8rem;
+    font-size: 0.875rem;
+  }
+
+  .hero-intro .btn:first-child {
+    flex-basis: 100%;
   }
 
   .hero-intro {
@@ -1024,116 +1062,9 @@ html:not(.js) .hero-logo {
   font-weight: 700;
 }
 
-.about-photo {
-  height: clamp(300px, 58vw, 860px);
-  overflow: hidden;
-}
-
-.about-photo img {
-  width: 100%;
-  height: 116%;
-  margin-top: -4%;
-  object-fit: cover;
-  object-position: 50% 82%;
-}
-
 @media (min-width: 900px) {
   .about-grid {
     grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
-  }
-}
-
-/* ---------- I nostri burger ---------- */
-
-.burgers {
-  padding-block: clamp(4rem, 9vw, 8rem) clamp(3rem, 6vw, 5rem);
-  background: var(--coal);
-  scroll-margin-top: calc(var(--header-h) - 1px);
-}
-
-.burgers-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-
-.burgers-nav {
-  display: flex;
-  gap: 0.6rem;
-}
-
-.burger-row {
-  display: flex;
-  gap: clamp(0.5rem, 2vw, 2rem);
-  margin-top: clamp(1rem, 3vw, 2.5rem);
-  padding-inline: max(var(--gutter), (100vw - 82.5rem) / 2);
-  overflow-x: auto;
-  scroll-padding-inline: max(var(--gutter), (100vw - 82.5rem) / 2);
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.burger-row::-webkit-scrollbar {
-  display: none;
-}
-
-.burger-row > li {
-  flex: none;
-  width: clamp(260px, 74vw, 400px);
-  scroll-snap-align: start;
-}
-
-.burger-card {
-  display: grid;
-  gap: 0.6rem;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  padding: 0 0 1.5rem;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-
-.burger-photo {
-  display: block;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-}
-
-.burger-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--ease);
-}
-
-.burger-name {
-  font-family: var(--font-display);
-  font-size: clamp(1.8rem, 2.6vw, 2.5rem);
-  line-height: 1;
-}
-
-.burger-desc {
-  max-width: 34ch;
-  color: var(--muted);
-}
-
-.burger-card .price {
-  font-size: 1.2rem;
-}
-
-@media (hover: hover) {
-  .burger-card:hover .burger-photo img {
-    transform: scale(1.07) rotate(-2deg);
-  }
-}
-
-@media (max-width: 719px) {
-  .burgers-nav {
-    display: none;
   }
 }
 
@@ -2699,6 +2630,17 @@ select.input {
   }
 }
 
+/* Telefono in orizzontale: la barra in basso mangerebbe un terzo dello schermo, c'è il menu in alto. */
+@media (max-width: 719px) and (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --dock-h: 0px;
+  }
+
+  .app-dock {
+    display: none;
+  }
+}
+
 /* ---------- Dialog / sheet ---------- */
 
 dialog.sheet {
@@ -3264,53 +3206,4 @@ dialog.sheet.no-modal {
   inset: 0;
   z-index: 150;
   box-shadow: 0 0 0 100vmax rgba(10, 5, 4, 0.74);
-}
-
-/* ---------- Smash: secondi agli hamburger, in piccolo ---------- */
-
-.smash {
-  display: grid;
-  gap: 1.25rem;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-}
-
-.smash h3 {
-  font-size: clamp(1.4rem, 2.2vw, 2rem);
-}
-
-.smash-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.75rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.smash-item {
-  display: grid;
-  grid-template-columns: 72px 1fr auto;
-  gap: 1rem;
-  align-items: center;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.smash-item img {
-  width: 72px;
-  height: 72px;
-  border-radius: 14px;
-  object-fit: cover;
-}
-
-.smash-item:hover span:first-of-type {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }

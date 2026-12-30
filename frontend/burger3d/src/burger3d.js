@@ -1,6 +1,7 @@
 /* Hamburger 3D della homepage (El Clasico). Modello: build_model.py. */
 import {
   ACESFilmicToneMapping, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending,
+  DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping,
   DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Points, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry,
   SRGBColorSpace, Vector3, Vector4, WebGLRenderer, ZeroFactor,
@@ -9,16 +10,51 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { LAYERS, clamp, framing, landing, lerp, smooth } from './layers.js';
 
+/* grain, bump: scala e forza della grana fine; soft: quanto la luce gira attorno (pane, insalata, formaggio). */
 const LOOK = {
-  corona: { clearcoat: 0.45, clearcoatRoughness: 0.34, normal: 0.9 },
-  base: { clearcoat: 0.08, clearcoatRoughness: 0.5, normal: 0.9 },
-  hamburger: { clearcoat: 0.3, clearcoatRoughness: 0.32, normal: 1.25 },
-  insalata: { clearcoat: 0.25, clearcoatRoughness: 0.35, normal: 0.9, glow: 0.10 },
-  cheddar: { clearcoat: 0.55, clearcoatRoughness: 0.22, normal: 0.8, glow: 0.10 },
-  bacon: { clearcoat: 0.6, clearcoatRoughness: 0.25, normal: 1 },
-  ketchup: { clearcoat: 0.8, clearcoatRoughness: 0.14, normal: 0.9, glow: 0.04 },
-  maionese: { clearcoat: 0.35, clearcoatRoughness: 0.3, normal: 0.9, glow: 0.05 },
+  corona: { clearcoat: 0.30, clearcoatRoughness: 0.42, normal: 1, grain: 2.6, bump: 0.0016, soft: 0.35 },
+  base: { clearcoat: 0.04, clearcoatRoughness: 0.6, normal: 1, grain: 2.6, bump: 0.0024, soft: 0.35 },
+  hamburger: { clearcoat: 0.22, clearcoatRoughness: 0.30, normal: 1.15, grain: 2.2, bump: 0.0075, soft: 0.1 },
+  insalata: { clearcoat: 0.18, clearcoatRoughness: 0.35, normal: 0.9, grain: 2.4, bump: 0.0014, soft: 0.6, glow: 0.05 },
+  cheddar: { clearcoat: 0.28, clearcoatRoughness: 0.30, normal: 0.9, grain: 1.4, bump: 0.0008, soft: 0.5, glow: 0.05 },
+  bacon: { clearcoat: 0.42, clearcoatRoughness: 0.28, normal: 1.1, grain: 2.2, bump: 0.0026, soft: 0.25 },
+  ketchup: { clearcoat: 0.8, clearcoatRoughness: 0.14, normal: 0.9, grain: 1, bump: 0.0004, soft: 0.3, glow: 0.03 },
+  maionese: { clearcoat: 0.35, clearcoatRoughness: 0.3, normal: 0.9, grain: 1, bump: 0.0006, soft: 0.5, glow: 0.04 },
 };
+
+/* Grana ripetibile (512 px): tiene nitidi gli ingredienti quando la camera si avvicina più della texture. */
+function grainMap() {
+  const S = 512;
+  const data = new Uint8Array(S * S * 4);
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const sum = new Float32Array(S * S);
+  [[32, 0.42], [64, 0.30], [128, 0.18], [256, 0.10]].forEach(([n, amp]) => {
+    const g = Float32Array.from({ length: n * n }, rnd);
+    const cell = S / n;
+    for (let y = 0; y < S; y += 1) {
+      const fy = y / cell; const y0 = fy | 0; let ty = fy - y0; ty = ty * ty * (3 - 2 * ty);
+      const a = y0 * n; const b = ((y0 + 1) % n) * n;
+      for (let x = 0; x < S; x += 1) {
+        const fx = x / cell; const x0 = fx | 0; let tx = fx - x0; tx = tx * tx * (3 - 2 * tx);
+        const x1 = (x0 + 1) % n;
+        sum[y * S + x] += amp * lerp(lerp(g[a + x0], g[a + x1], tx), lerp(g[b + x0], g[b + x1], tx), ty);
+      }
+    }
+  });
+  for (let i = 0; i < S * S; i += 1) {
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = clamp((sum[i] - 0.2) / 0.6) * 255;
+    data[i * 4 + 3] = 255;
+  }
+  const t = new DataTexture(data, S, S);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.magFilter = LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
 
 /* Set fotografico: grandi pannelli luminosi, come un softbox sul bancone. Nessun file HDR da scaricare. */
 function studio(renderer) {
@@ -58,11 +94,43 @@ function material(source, look, uniforms) {
   // Tra uno strato e l'altro la luce ambiente non arriva: scurisce verso l'interno quando il burger si chiude.
   m.onBeforeCompile = shader => {
     shader.uniforms.uClose = uniforms.close;
+    shader.uniforms.uGrain = uniforms.grain;
+    shader.uniforms.uSkin = { value: new Vector3(look.grain, look.bump, look.soft) };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvLocal = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying vec3 vObj; varying vec3 vFace;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLocal = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvec3 sz = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));\nvObj = transformed * sz; vFace = objectNormal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;\nuniform vec4 uClose;')
+      .replace('#include <common>', `#include <common>
+        varying vec3 vLocal; varying vec3 vObj; varying vec3 vFace;
+        uniform vec4 uClose; uniform sampler2D uGrain; uniform vec3 uSkin;
+        float grainAt(vec3 q, vec3 w) {
+          return dot(w, vec3(texture2D(uGrain, q.zy).r, texture2D(uGrain, q.xz).r, texture2D(uGrain, q.xy).r));
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        vec3 gw = pow(abs(normalize(vFace)), vec3(4.0)); gw /= gw.x + gw.y + gw.z;
+        float grain = grainAt(vObj * uSkin.x, gw);
+        roughnessFactor = clamp(roughnessFactor + (grain - 0.5) * 0.22, 0.2, 1.0);
+        diffuseColor.rgb *= 0.93 + 0.14 * grain;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 sx = dFdx(vViewPosition); vec3 sy = dFdy(vViewPosition);
+          vec3 r1 = cross(sy, normal); vec3 r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          vec3 grad = sign(det) * (dFdx(grain) * r1 + dFdy(grain) * r2) * uSkin.y;
+          normal = normalize(abs(det) * normal + grad);
+        }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        {
+          // la luce entra un poco e gira oltre l'ombra propria
+          vec3 wrap = vec3(0.0);
+          for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+            float nl = dot(normal, directionalLights[i].direction);
+            wrap += directionalLights[i].color * (clamp((nl + 0.5) / 1.5, 0.0, 1.0) - clamp(nl, 0.0, 1.0));
+          }
+          reflectedLight.indirectDiffuse += wrap * diffuseColor.rgb * uSkin.z * 0.10;
+        }
+        #endif`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         float rr = length(vLocal.xz);
         float inner = smoothstep(0.80, 1.10, rr);
@@ -236,11 +304,11 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   const rim = new DirectionalLight(0xffc98a, 2.2);
   rim.position.set(4.5, 2.6, -4.5);
   // la brace: accesa di notte, spenta quando il burger è servito
-  const fireL = new DirectionalLight(0xff3d12, 0);
+  const fireL = new DirectionalLight(0xff6a2e, 0);
   fireL.position.set(-5, 0.4, -3.4);
-  const fireR = new DirectionalLight(0xff8a3a, 0);
+  const fireR = new DirectionalLight(0xffa25c, 0);
   fireR.position.set(5, 1.6, -2.6);
-  const under = new DirectionalLight(0xff5a1c, 0);
+  const under = new DirectionalLight(0xff7a3c, 0);
   under.position.set(0.6, -4, 2.2);
   scene.add(key, key.target, rim, fireL, fireR, under);
 
@@ -253,9 +321,10 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   const stack = new Group();
   stack.add(burger);
   scene.add(stack);
+  const grain = grainMap();
   const parts = LAYERS.map(layer => {
     const src = source[layer.mesh];
-    const uniforms = { close: { value: new Vector4(9, 0, -9, 0) } };
+    const uniforms = { close: { value: new Vector4(9, 0, -9, 0) }, grain: { value: grain } };
     const mesh = new Mesh(src.geometry, material(src.material, LOOK[layer.mesh], uniforms));
     // la quantizzazione sposta scala e origine sul nodo
     src.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
@@ -336,12 +405,12 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
   function light() {
     const night = 1 - shot.mood;
     const flicker = 1 + 0.07 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.05 * Math.sin(time * 14.7);
-    key.intensity = lerp(2.7, 1.25, night);
+    key.intensity = lerp(2.7, 2.1, night);
     rim.intensity = lerp(2.2, 0.6, night);
-    scene.environmentIntensity = lerp(0.62, 0.3, night);
-    fireL.intensity = 8.5 * night * flicker;
-    fireR.intensity = 6 * night * (2 - flicker);
-    under.intensity = 1.5 * night * flicker;
+    scene.environmentIntensity = lerp(0.62, 0.42, night);
+    fireL.intensity = 4.6 * night * flicker;
+    fireR.intensity = 4.0 * night * (2 - flicker);
+    under.intensity = 0.7 * night * flicker;
     const lying = smooth(0.32, 0.04, Math.abs(shot.tilt));
     plate.material.opacity = night * lying;
     plate.visible = extras && plate.material.opacity > 0.01;

@@ -508,70 +508,13 @@ function openDish(item) {
   openDialog($('#dishDialog'));
 }
 
-/* I burger in homepage: prima gli hamburger, poi gli altri panini; gli smash a parte, più piccoli. */
-function renderBurgers() {
-  const row = $('#burgerRow');
-  if (!row) return;
-  const isSmash = item => /smash/i.test(item.categoryName || '');
-  const panini = menu.items.filter(item => !isSmash(item) && /panin/i.test(item.categoryName || ''));
-  const isHamburger = item => /hamburger/i.test(item.descrizione || '');
-  const star = panini.find(item => /^el clasico$/i.test((item.titolo || '').trim()));
-  const list = [...panini.filter(isHamburger), ...panini.filter(item => !isHamburger(item))]
-    .sort((a, b) => (b === star) - (a === star));
-  const smash = menu.items.filter(isSmash);
-  toggleSection('burger', ['navBurger', 'mobileNavBurger'], list.length + smash.length > 0);
-  row.innerHTML = list.map(item => `
-    <li>
-      <button type="button" class="burger-card" data-item-id="${esc(item.id)}">
-        <span class="burger-photo">
-          <img src="${esc(photoUrl(item.imageUrl))}" alt="" width="400" height="400" loading="lazy" decoding="async" data-fallback="">
-        </span>
-        <span class="burger-name">${esc(item.titolo)}</span>
-        ${item.descrizione ? `<span class="burger-desc">${esc(item.descrizione)}</span>` : ''}
-        <span class="price">${money(item.prezzo)}</span>
-      </button>
-    </li>`).join('');
-
-  $('#smashBox').hidden = !smash.length;
-  $('#smashRow').innerHTML = smash.map(item => `
-    <li>
-      <button type="button" class="smash-item" data-item-id="${esc(item.id)}">
-        <img src="${esc(photoUrl(item.imageUrl))}" alt="" width="96" height="96" loading="lazy" decoding="async" data-fallback="">
-        <span>${esc(item.titolo)}</span>
-        <span class="price">${money(item.prezzo)}</span>
-      </button>
-    </li>`).join('');
-
-  // Il burger 3D è l'El Clasico: testo e prezzo restano quelli del menù.
-  if (star) {
-    if (star.descrizione) $('#heroDishDesc').textContent = star.descrizione.trim();
-    $('#heroDishPrice').textContent = money(star.prezzo);
-    $('#heroDishPrice').hidden = false;
-  }
-}
-
-function initBurgers() {
-  const row = $('#burgerRow');
-  if (!row) return;
-  const prev = $('#burgerPrev');
-  const next = $('#burgerNext');
-  const step = direction => {
-    const card = row.firstElementChild;
-    if (card) row.scrollBy({ left: direction * card.offsetWidth * 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-  };
-  const sync = () => {
-    prev.disabled = row.scrollLeft < 8;
-    next.disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 8;
-  };
-  prev.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
-  row.addEventListener('scroll', sync, { passive: true });
-  if ('ResizeObserver' in window) new ResizeObserver(sync).observe(row);
-  $('#burger').addEventListener('click', event => {
-    const card = event.target.closest('.burger-card, .smash-item');
-    const item = card && menu.items.find(entry => String(entry.id) === card.dataset.itemId);
-    if (item) openDish(item);
-  });
+/* Il burger 3D è l'El Clasico: testo e prezzo restano quelli del menù. */
+function renderHeroDish() {
+  const star = menu.items.find(item => /^el clasico$/i.test((item.titolo || '').trim()));
+  if (!star || !$('#heroDishPrice')) return;
+  if (star.descrizione) $('#heroDishDesc').textContent = star.descrizione.trim();
+  $('#heroDishPrice').textContent = money(star.prezzo);
+  $('#heroDishPrice').hidden = false;
 }
 
 /* Vicino ai social: foto di piatti del menù, una per categoria. Toccandole si apre la scheda. */
@@ -604,7 +547,7 @@ async function loadMenu() {
 
     const categories = sortCategories(menu.items.map(item => item.categoryName));
     renderFilters(categories);
-    renderBurgers();
+    renderHeroDish();
     renderWall();
 
     if (!menu.items.length) {
@@ -1591,7 +1534,7 @@ function initNav() {
 
   const navLinks = $$('.site-nav a[data-nav]');
   const dockLinks = $$('.app-dock a[data-dock]');
-  const sections = ['top', 'noi', 'burger', 'promozioni', 'menu', 'social', 'dove', 'book']
+  const sections = ['top', 'noi', 'menu', 'promozioni', 'social', 'dove', 'book']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const order = id => sections.findIndex(section => section.id === id);
@@ -1709,7 +1652,6 @@ function init() {
   initNav();
   initToday();
   initMenu();
-  initBurgers();
   initSpeciali();
   initPromotions();
   initTabs();

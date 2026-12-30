@@ -2,7 +2,7 @@
    over: sta sopra al logo quando il burger è aperto; at: finestra di scroll [inizio, fine] in cui l'ingrediente va al suo posto. */
 export const LAYERS = [
   { id: 'base', mesh: 'base', y: 0, up: 0, at: [0, 0.01] },
-  { id: 'maionese', mesh: 'maionese', y: 0.425, up: 0.12, at: [0.01, 0.10] },
+  { id: 'maionese', mesh: 'maionese', y: 0.415, up: 0.12, at: [0.01, 0.10] },
   { id: 'insalata', mesh: 'insalata', y: 0.495, up: 0.36, at: [0.05, 0.20] },
   { id: 'hamburger', mesh: 'hamburger', y: 0.515, up: 0.72, at: [0.12, 0.32], turn: 0.4, press: true },
   { id: 'cheddar', mesh: 'cheddar', y: 0.90, up: 0.92, at: [0.26, 0.50], turn: 0.5, melt: true, over: true },
