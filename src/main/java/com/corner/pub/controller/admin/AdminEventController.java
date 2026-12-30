@@ -64,6 +64,12 @@ public class AdminEventController {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/registrations/{id}")
+    public ResponseEntity<Void> deleteRegistration(@PathVariable Long id) {
+        registrationService.deletePubRegistration(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EventResponse> createEvent(
             @ModelAttribute @Valid EventRequest request,

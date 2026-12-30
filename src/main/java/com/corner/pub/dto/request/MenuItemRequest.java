@@ -9,6 +9,15 @@ public class MenuItemRequest {
     private String descrizione;
     private double prezzo;
     private java.util.List<AllergenSelection> allergens;
+    private Boolean visibile; // null = non cambia (o visibile, se il piatto è nuovo)
+
+    public Boolean getVisibile() {
+        return visibile;
+    }
+
+    public void setVisibile(Boolean visibile) {
+        this.visibile = visibile;
+    }
 
     public Long getCategoryId() {
         return categoryId;

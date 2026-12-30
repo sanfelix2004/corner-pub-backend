@@ -256,9 +256,20 @@ public class EventRegistrationService {
     // -----------------------------
     @Transactional
     public void unregister(Long eventId, Long userId) {
-        EventRegistration reg = registrationRepository
+        delete(registrationRepository
                 .findByEventIdAndUserId(eventId, userId)
-                .orElseThrow(() -> new CornerPubException("Registrazione non trovata"));
+                .orElseThrow(() -> new CornerPubException("Registrazione non trovata")));
+    }
+
+    /** Toglie una singola iscrizione: lo stesso cliente può averne più d'una su date diverse. */
+    @Transactional
+    public void deletePubRegistration(Long registrationId) {
+        delete(registrationRepository.findById(registrationId)
+                .filter(reg -> !reg.getEvent().isRunClub())
+                .orElseThrow(() -> new ResourceNotFoundException("Iscrizione non trovata")));
+    }
+
+    private void delete(EventRegistration reg) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
