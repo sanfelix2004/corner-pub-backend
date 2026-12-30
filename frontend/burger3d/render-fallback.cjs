@@ -1,4 +1,4 @@
-// Fotografa il modello 3D: poster iniziale, burger montato e un ritaglio per ingrediente.
+// Fotografa il modello 3D: burger montato e un ritaglio per ingrediente.
 // Servono a chi non ha WebGL, ha un dispositivo lento o preferisce meno animazioni.
 const { chromium } = require('playwright');
 const http = require('node:http');
@@ -32,10 +32,10 @@ const SIZE = 900;
   const grab = async fn => Buffer.from((await page.evaluate(fn)).split(',')[1], 'base64');
 
   const meta = { size: SIZE, layers: {} };
-  await page.evaluate(() => { b.isolate(null); b.bare(true); b.set({ yaw: 2.35 }); });
+  await page.evaluate(() => { b.isolate(null); b.bare(true); b.set({ yaw: 2.35, spanX: 0.84 }, 0); });
   await sharp(await grab(() => window.snap())).webp({ quality: 86 }).toFile(path.join(out, 'burger-montato.webp'));
   // gli strati 2D restano nella luce della brace: si vedono soprattutto al buio
-  await page.evaluate(() => b.set({ yaw: 0.75, mood: 0.45 }));
+  await page.evaluate(() => b.set({ yaw: 0.75, mood: 0.45, spanX: 0.94 }));
   for (const id of ids) {
     await page.evaluate(x => b.isolate(x), id);
     const png = await grab(() => window.snap());
@@ -46,18 +46,6 @@ const SIZE = 900;
   meta.unit = await page.evaluate(() => b.unit());
   meta.floor = SIZE / 2 + 0.95 * meta.unit;
 
-  // primo fotogramma, in orizzontale e in verticale
-  meta.poster = {};
-  for (const [name, tilt, size] of [['wide', 0.62, 1200], ['tall', 0.2, 1200]]) {
-    await page.evaluate(([t, z]) => {
-      b.isolate(null);
-      b.bare(true);
-      b.layout({ width: z, height: z, dpr: 1 });
-      b.set({ build: 0, yaw: -0.4, mood: 0, pitch: 0.1, tilt: t, span: 0.96, spanX: 0.96 }, 0);
-    }, [tilt, size]);
-    await sharp(await grab(() => window.snap())).webp({ quality: 78 }).toFile(path.join(out, `poster-${name}.webp`));
-    meta.poster[name] = { size, unit: await page.evaluate(() => b.unit()) };
-  }
   fs.writeFileSync(path.join(__dirname, 'src/sprites.json'), `${JSON.stringify(meta, null, 1)}\n`);
   await browser.close();
   server.close();

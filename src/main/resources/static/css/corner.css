@@ -1,22 +1,5 @@
 /* Corner Pub — foglio di stile unico del sito pubblico */
 
-/* Marchio "Corner Pub": solo le lettere che servono. */
-@font-face {
-  font-family: "Corner Marchio";
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url("../fonts/corner-marchio.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Corner Marchio";
-  font-style: italic;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url("../fonts/corner-marchio-italic.woff2") format("woff2");
-}
-
 /* Titoli: Caprasimo (OFL). */
 @font-face {
   font-family: "Caprasimo";
@@ -61,7 +44,6 @@
   --danger: #ff9c8a;
   --ok: #9bdcaa;
 
-  --font-brand: "Corner Marchio", Georgia, "Times New Roman", serif;
   --font-display: "Caprasimo", "Cooper Black", Georgia, serif;
   --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -402,17 +384,13 @@ h3 {
 }
 
 .brand {
-  font-family: var(--font-brand);
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
+  flex: none;
+  line-height: 0;
 }
 
-.brand em {
-  color: var(--accent-hi);
+.brand img {
+  width: auto;
+  height: 46px;
 }
 
 .site-nav {
@@ -529,8 +507,8 @@ h3 {
     white-space: nowrap;
   }
 
-  .site-header .brand {
-    font-size: 1.4rem;
+  .site-header .brand img {
+    height: 38px;
   }
 
   .header-actions .btn {
@@ -643,8 +621,8 @@ h3 {
 
 .hero-ember {
   background:
-    radial-gradient(60% 42% at 62% 108%, rgba(214, 62, 16, 0.6), transparent 70%),
-    radial-gradient(70% 70% at 62% 60%, #35140c 0%, transparent 72%),
+    radial-gradient(60% 42% at 50% 108%, rgba(214, 62, 16, 0.6), transparent 70%),
+    radial-gradient(70% 70% at 50% 55%, #35140c 0%, transparent 72%),
     var(--bg);
 }
 
@@ -662,8 +640,7 @@ h3 {
 }
 
 .hero-canvas,
-.hero-sprites,
-.hero-poster {
+.hero-sprites {
   position: absolute;
   pointer-events: none;
 }
@@ -677,44 +654,29 @@ h3 {
   transition: opacity 0.7s ease;
 }
 
-.hero-poster {
-  top: 50%;
-  left: 50%;
-  z-index: -1;
-  width: auto;
-  max-width: none;
-  height: 100%;
-  transform: translate(-50%, -50%);
-  visibility: hidden;
-}
-
 .hero[data-mode="3d"] .hero-canvas {
   opacity: 1;
 }
 
-.hero[data-mode="3d"] .hero-poster,
-.hero[data-mode="sprite"] .hero-poster {
-  opacity: 0 !important;
-  transition: opacity 0.5s ease 0.2s;
+.hero[data-mode="3d"] .hero-sprites {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.5s ease 0.2s, visibility 0s 0.7s;
 }
 
 .hero-sprites {
   top: 0;
   left: 0;
   z-index: -1;
-  display: none;
   width: 0;
   height: 0;
   transform-origin: 0 0;
 }
 
-.hero[data-mode="sprite"] .hero-sprites {
-  display: block;
-}
-
 .hero-sprites img {
   position: absolute;
   max-width: none;
+  transform-origin: 50% 12%;
   will-change: transform;
 }
 
@@ -725,22 +687,39 @@ h3 {
   z-index: 1;
 }
 
-.hero-intro {
-  bottom: clamp(2rem, 7vh, 5rem);
-  left: max(var(--gutter), (100vw - 90rem) / 2);
-  display: grid;
-  gap: clamp(1rem, 2.4vh, 1.6rem);
-  justify-items: start;
+/* Il logo sta nel mezzo del burger aperto; in verticale la quota la dà hero.js. */
+.hero-logo {
+  --logo-w: clamp(20rem, 45vw, 62rem);
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  z-index: 2;
+  width: var(--logo-w);
+  margin: 0;
+  line-height: 0;
+  transform-origin: 50% 50%;
+  translate: -50% -50%;
 }
 
-.hero-title {
-  max-width: 7.5ch;
-  font-size: clamp(3.2rem, min(9vw, 17vh), 11.5rem);
-  line-height: 0.86;
-  letter-spacing: -0.03em;
+.hero-logo img {
+  width: 100%;
+  height: auto;
+}
+
+.hero-intro {
+  top: calc(43% + clamp(20rem, 45vw, 62rem) * 0.125 + clamp(1.2rem, 4vh, 3rem));
+  left: 50%;
+  display: grid;
+  gap: clamp(1rem, 2.8vh, 1.8rem);
+  justify-items: center;
+  width: max-content;
+  max-width: 45vw;
+  text-align: center;
+  translate: -50% 0;
 }
 
 .hero-lead {
+  text-wrap: balance;
   font-size: clamp(1.05rem, 1.4vw, 1.35rem);
 }
 
@@ -768,7 +747,7 @@ h3 {
 .hero-beat strong {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, min(6.6vw, 13vh), 8rem);
+  font-size: clamp(2.5rem, min(5.9vw, 12vh), 7.4rem);
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: -0.025em;
@@ -794,7 +773,7 @@ h3 {
 }
 
 .hero-final h2 {
-  font-size: clamp(3.2rem, min(8.6vw, 17vh), 10.5rem);
+  font-size: clamp(3.2rem, min(7.6vw, 16vh), 9.6rem);
   line-height: 0.84;
   letter-spacing: -0.03em;
 }
@@ -837,8 +816,13 @@ h3 {
     translate: none;
   }
 
-  .hero-title {
-    font-size: clamp(3rem, min(15.5vw, 9.5vh), 9rem);
+  .hero-intro {
+    max-width: none;
+  }
+
+  .hero-logo {
+    --logo-w: min(84vw, 44rem);
+    top: 38%;
   }
 
   .hero-final h2 {
@@ -899,8 +883,11 @@ h3 {
     font-size: 0.95rem;
   }
 
+  .hero-lead {
+    font-size: 0.95rem;
+  }
+
   .hero-intro {
-    bottom: 1rem;
     gap: 0.6rem;
   }
 
@@ -911,6 +898,14 @@ h3 {
 
   .hero-final h2 {
     font-size: 3rem;
+  }
+
+  .hero-final {
+    width: 50vw;
+  }
+
+  .hero-final .hero-cta {
+    flex-wrap: nowrap;
   }
 }
 
@@ -939,9 +934,7 @@ html:not(.js) .hero .btn-main {
   color: var(--ink);
 }
 
-.hero[data-mode="still"] .hero-poster,
 .hero[data-mode="still"] .hero-final,
-html:not(.js) .hero-poster,
 html:not(.js) .hero-final {
   display: none;
 }
@@ -964,6 +957,38 @@ html:not(.js) .hero-still {
     top: 33%;
     left: 50%;
     width: min(96vw, 50vh);
+  }
+}
+
+.hero[data-mode="still"] .hero-logo,
+.hero[data-mode="still"] .hero-intro,
+html:not(.js) .hero-logo,
+html:not(.js) .hero-intro {
+  left: 27%;
+}
+
+.hero[data-mode="still"] .hero-logo,
+html:not(.js) .hero-logo {
+  --logo-w: 40vw;
+}
+
+@media (max-width: 639px), (orientation: portrait) {
+  .hero[data-mode="still"] .hero-logo,
+  html:not(.js) .hero-logo {
+    --logo-w: min(84vw, 44rem);
+    top: 18%;
+    left: 50%;
+  }
+
+  .hero[data-mode="still"] .hero-intro,
+  html:not(.js) .hero-intro {
+    left: var(--gutter);
+  }
+
+  .hero[data-mode="still"] .hero-still,
+  html:not(.js) .hero-still {
+    top: 47%;
+    width: min(94vw, 46vh);
   }
 }
 
@@ -2491,8 +2516,11 @@ select.input {
 }
 
 .footer-brand .brand {
-  color: var(--text);
-  font-size: 2rem;
+  display: block;
+}
+
+.footer-brand .brand img {
+  height: 74px;
 }
 
 .footer-social {
@@ -2664,10 +2692,6 @@ select.input {
 
   .app-dock a.is-active {
     color: var(--accent-hi);
-  }
-
-  .brand {
-    font-size: 1.4rem;
   }
 
   .toast {
@@ -3240,4 +3264,53 @@ dialog.sheet.no-modal {
   inset: 0;
   z-index: 150;
   box-shadow: 0 0 0 100vmax rgba(10, 5, 4, 0.74);
+}
+
+/* ---------- Smash: secondi agli hamburger, in piccolo ---------- */
+
+.smash {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.smash h3 {
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+}
+
+.smash-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.smash-item {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.smash-item img {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.smash-item:hover span:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

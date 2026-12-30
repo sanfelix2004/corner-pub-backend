@@ -1,13 +1,13 @@
 # Burger 3D della homepage
 
-Il burger è il Truffle smash del menù: nove strati generati da `build_model.py`, senza modelli o foto di terzi.
+Il burger è l'El Clasico del menù: otto strati generati da `build_model.py`, senza modelli o foto di terzi. A inizio pagina è aperto con il logo nel mezzo; scorrendo il logo va nell'intestazione e il burger si chiude.
 
 | Comando | Cosa fa |
 | --- | --- |
 | `npm install` | Installa gli strumenti (Three.js, esbuild, gltf-transform). Servono anche Python 3 con numpy, scipy e Pillow |
 | `npm run model` | Genera e comprime `burger.glb` (computer) e `burger-lite.glb` (telefono) in `static/images/3d` |
 | `npm run bundle` | Compila `src/` in `static/js/hero.js` e `static/js/burger3d.js` |
-| `npm run fallback` | Rifà poster e ritagli 2D fotografando il modello (richiede Playwright) |
+| `npm run fallback` | Rifà burger montato e ritagli 2D fotografando il modello (richiede Playwright) |
 | `npm run build` | Tutto quanto, in ordine |
 
 - `src/layers.js`: ordine e quote degli ingredienti, più l'inquadratura usata sia dal 3D sia dalle immagini 2D.

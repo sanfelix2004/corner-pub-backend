@@ -7,23 +7,23 @@
   <meta name="theme-color" content="#120b09" />
   <meta name="color-scheme" content="dark" />
 
-  <title>Corner Pub Giovinazzo | Smash burger e birre in Piazza Duomo</title>
+  <title>Corner Pub Giovinazzo | Hamburger e birre in Piazza Duomo</title>
   <meta name="description"
-    content="Smash burger, panini e birre a Giovinazzo, in Piazza Duomo 58. Guarda il menù con i prezzi, prenota un tavolo o ordina a domicilio. Aperti da martedì a domenica, dalle 18." />
+    content="Hamburger, panini e birre a Giovinazzo, in Piazza Duomo 58. Guarda il menù con i prezzi, prenota un tavolo o ordina a domicilio. Aperti da martedì a domenica, dalle 18." />
   <meta name="author" content="Corner Pub Giovinazzo" />
   <link rel="canonical" href="https://cornerpubgiovinazzo.com/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="it_IT" />
   <meta property="og:site_name" content="Corner Pub Giovinazzo" />
-  <meta property="og:title" content="Corner Pub Giovinazzo | Smash burger in Piazza Duomo" />
+  <meta property="og:title" content="Corner Pub Giovinazzo | Hamburger e birre in Piazza Duomo" />
   <meta property="og:description"
-    content="Smash burger, panini e birre in Piazza Duomo 58. Guarda il menù, prenota un tavolo o ordina a domicilio." />
+    content="Hamburger, panini e birre in Piazza Duomo 58. Guarda il menù, prenota un tavolo o ordina a domicilio." />
   <meta property="og:url" content="https://cornerpubgiovinazzo.com/" />
   <meta property="og:image" content="https://cornerpubgiovinazzo.com/images/corner-condividi.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Smash burger doppio con cheddar e bacon, Corner Pub Giovinazzo" />
+  <meta property="og:image:alt" content="Logo Corner e un hamburger con cheddar, bacon e insalata" />
   <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="icon" href="images/pub-favicon.svg" type="image/svg+xml" />
@@ -32,11 +32,8 @@
 
   <link rel="preload" href="fonts/caprasimo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="images/3d/poster-wide.webp?v=2" as="image" type="image/webp" fetchpriority="high"
-    media="(min-width: 640px) and (orientation: landscape) and (prefers-reduced-motion: no-preference)" />
-  <link rel="preload" href="images/3d/poster-tall.webp?v=2" as="image" type="image/webp" fetchpriority="high"
-    media="((max-width: 639px) or (orientation: portrait)) and (prefers-reduced-motion: no-preference)" />
-  <link rel="stylesheet" href="css/corner.css?v=11" />
+  <link rel="preload" href="images/logo-corner-chiaro.svg" as="image" type="image/svg+xml" fetchpriority="high" />
+  <link rel="stylesheet" href="css/corner.css?v=12" />
 
   <script>
     document.documentElement.classList.add('js');
@@ -64,7 +61,7 @@
           ],
           "telephone": "+393345926223",
           "email": "cornersnc@gmail.com",
-          "servesCuisine": ["Smash burger", "Hamburger", "Panini", "Pub"],
+          "servesCuisine": ["Hamburger", "Panini", "Smash burger", "Pub"],
           "menu": "https://cornerpubgiovinazzo.com/#menu",
           "acceptsReservations": "https://cornerpubgiovinazzo.com/#book",
           "hasMap": "https://maps.google.com/?q=Piazza+Duomo+58,+70054+Giovinazzo",
@@ -133,7 +130,7 @@
 
   <header class="site-header" id="siteHeader">
     <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="Corner Pub, torna all'inizio">Corner <em>Pub</em></a>
+      <a class="brand" href="#top" aria-label="Corner Pub, torna all'inizio"><img src="images/logo-corner-chiaro.svg" alt="Corner Pub" width="912" height="216"></a>
 
       <nav class="site-nav" aria-label="Sezioni del sito">
         <a href="#noi" data-nav="noi">Chi siamo</a>
@@ -182,20 +179,16 @@
       <div class="hero-stage" data-hero-stage>
         <div class="hero-ember" aria-hidden="true"></div>
         <div class="hero-served" data-hero-served aria-hidden="true"></div>
-        <picture>
-          <source media="(max-width: 639px), (orientation: portrait)" srcset="images/3d/poster-tall.webp?v=2" />
-          <img class="hero-poster" data-hero-poster src="images/3d/poster-wide.webp?v=2" alt="" width="1200"
-            height="1200" fetchpriority="high" decoding="async" />
-        </picture>
-        <img class="hero-still" src="images/3d/burger-montato.webp?v=2" alt="" width="900" height="900" loading="lazy"
+        <img class="hero-still" src="images/3d/burger-montato.webp?v=3" alt="" width="900" height="900" loading="lazy"
           decoding="async" />
         <div class="hero-sprites" data-hero-sprites aria-hidden="true"></div>
         <canvas class="hero-canvas" data-hero-canvas aria-hidden="true"></canvas>
         <div class="hero-shade" aria-hidden="true"></div>
 
+        <h1 class="hero-logo" data-hero-logo id="heroTitle"><img src="images/logo-corner-chiaro.svg"
+            alt="Corner Pub, hamburgeria a Giovinazzo. Enjoy your moment" width="912" height="216" fetchpriority="high" /></h1>
         <div class="hero-intro" data-hero-intro>
-          <h1 class="hero-title" id="heroTitle">Smash burger a Giovinazzo</h1>
-          <p class="hero-lead">Piazza Duomo 58, da martedì a domenica dalle 18.</p>
+          <p class="hero-lead">Hamburger, panini e birre in Piazza Duomo, a Giovinazzo</p>
           <div class="hero-cta">
             <a class="btn btn-main btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina a domicilio</a>
             <a class="btn btn-ghost btn-lg" href="#book">Prenota un tavolo</a>
@@ -203,15 +196,15 @@
         </div>
 
         <div class="hero-beats" aria-hidden="true">
-          <p class="hero-beat" data-hero-beat><strong>Schiacciata sulla piastra</strong><span>Doppio smash da 80 grammi</span></p>
-          <p class="hero-beat is-right" data-hero-beat><strong>Cheddar su ogni smash</strong><span>Si scioglie mentre la carne è ancora sul fuoco</span></p>
-          <p class="hero-beat" data-hero-beat><strong>Poi il bacon</strong><span>La parte che fa crac</span></p>
-          <p class="hero-beat" data-hero-beat><strong>Maionese al tartufo</strong><span>E il bun americano chiude tutto</span></p>
+          <p class="hero-beat" data-hero-beat><strong>Scottona da 200 grammi</strong><span>Appena tolta dalla piastra</span></p>
+          <p class="hero-beat is-right" data-hero-beat><strong>Cheddar che si scioglie</strong><span>Sulla carne ancora calda</span></p>
+          <p class="hero-beat" data-hero-beat><strong>Bacon croccante</strong><span>La parte che fa crac</span></p>
+          <p class="hero-beat" data-hero-beat><strong>Un giro di ketchup</strong><span>E il pane chiude tutto</span></p>
         </div>
 
         <div class="hero-final" data-hero-final>
-          <h2>Truffle smash</h2>
-          <p id="heroDishDesc">Bun americano, doppio smash, cheddar, bacon e maionese al tartufo.</p>
+          <h2>El Clasico</h2>
+          <p id="heroDishDesc">Hamburger di scottona 200g, insalata, cheddar, ketchup, maionese e crispy bacon.</p>
           <p class="hero-price" id="heroDishPrice" hidden></p>
           <div class="hero-cta">
             <a class="btn btn-paper btn-lg" href="https://www.justeat.it/restaurants-corner-hamburgeria-giovinazzo/menu" target="_blank" rel="noopener">Ordina a domicilio</a>
@@ -226,7 +219,7 @@
       <div class="wrap about-grid">
         <h2 id="noiTitle" class="statement" data-rise>Noi siamo Corner, l’hamburgeria di Piazza Duomo</h2>
         <div class="about-side" data-rise>
-          <p>Apriamo alle 18 e chiudiamo a mezzanotte. In mezzo ci sono smash burger, panini, fritti e birre alla spina.</p>
+          <p>Apriamo alle 18 e chiudiamo a mezzanotte. In mezzo ci sono hamburger, panini, smash, fritti e birre alla spina.</p>
           <p class="about-today" data-today></p>
         </div>
       </div>
@@ -241,13 +234,17 @@
     <!-- 3. I burger: compilata dal menù del back office, nascosta se non ce ne sono -->
     <section class="burgers" id="burger" aria-labelledby="burgerTitle" hidden>
       <div class="wrap burgers-head">
-        <h2 id="burgerTitle" data-rise>I nostri burger</h2>
+        <h2 id="burgerTitle" data-rise>I nostri hamburger</h2>
         <div class="burgers-nav">
           <button type="button" class="round-btn" id="burgerPrev" aria-label="Burger precedenti"><svg class="icon icon-back" aria-hidden="true"><use href="#i-arrow" /></svg></button>
           <button type="button" class="round-btn" id="burgerNext" aria-label="Burger successivi"><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></button>
         </div>
       </div>
-      <ul class="burger-row" id="burgerRow" tabindex="0" aria-label="I nostri burger"></ul>
+      <ul class="burger-row" id="burgerRow" tabindex="0" aria-label="I nostri hamburger e panini"></ul>
+      <div class="wrap smash" id="smashBox" hidden>
+        <h3>Ci sono anche gli smash</h3>
+        <ul class="smash-row" id="smashRow"></ul>
+      </div>
     </section>
 
     <!-- 4. Promozioni attive: speciali, promozioni, eventi e promo del giorno. Nascosta se non c'è nulla -->
@@ -509,8 +506,8 @@
   <footer class="site-footer">
     <div class="wrap footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="#top">Corner <em>Pub</em></a>
-        <p>Smash burger, panini e birre in Piazza Duomo, a Giovinazzo.</p>
+        <a class="brand" href="#top"><img src="images/logo-corner-chiaro.svg" alt="Corner Pub" width="912" height="216"></a>
+        <p>Hamburger, panini e birre in Piazza Duomo, a Giovinazzo.</p>
         <div class="footer-social">
           <a href="https://www.instagram.com/corner_giovinazzo/" target="_blank" rel="noopener"
             aria-label="Corner Pub su Instagram"><svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg></a>
@@ -689,8 +686,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/corner.js?v=11" defer></script>
-  <script type="module" src="js/hero.js?v=2"></script>
+  <script src="js/corner.js?v=12" defer></script>
+  <script type="module" src="js/hero.js?v=3"></script>
 </body>
 
 </html>

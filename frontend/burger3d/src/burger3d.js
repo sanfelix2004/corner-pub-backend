@@ -1,4 +1,4 @@
-/* Smash burger 3D della homepage. Modello: build_model.py. */
+/* Hamburger 3D della homepage (El Clasico). Modello: build_model.py. */
 import {
   ACESFilmicToneMapping, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending,
   DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, PCFShadowMap,
@@ -12,12 +12,12 @@ import { LAYERS, clamp, framing, landing, lerp, smooth } from './layers.js';
 const LOOK = {
   corona: { clearcoat: 0.45, clearcoatRoughness: 0.34, normal: 0.9 },
   base: { clearcoat: 0.08, clearcoatRoughness: 0.5, normal: 0.9 },
-  smash: { clearcoat: 0.3, clearcoatRoughness: 0.32, normal: 1.25 },
-  cheddar1: { clearcoat: 0.55, clearcoatRoughness: 0.22, normal: 0.8, glow: 0.10 },
-  cheddar2: { clearcoat: 0.55, clearcoatRoughness: 0.22, normal: 0.8, glow: 0.10 },
+  hamburger: { clearcoat: 0.3, clearcoatRoughness: 0.32, normal: 1.25 },
+  insalata: { clearcoat: 0.25, clearcoatRoughness: 0.35, normal: 0.9, glow: 0.10 },
+  cheddar: { clearcoat: 0.55, clearcoatRoughness: 0.22, normal: 0.8, glow: 0.10 },
   bacon: { clearcoat: 0.6, clearcoatRoughness: 0.25, normal: 1 },
-  tartufo1: { clearcoat: 0.35, clearcoatRoughness: 0.3, normal: 0.9, glow: 0.05 },
-  tartufo2: { clearcoat: 0.35, clearcoatRoughness: 0.3, normal: 0.9, glow: 0.05 },
+  ketchup: { clearcoat: 0.8, clearcoatRoughness: 0.14, normal: 0.9, glow: 0.04 },
+  maionese: { clearcoat: 0.35, clearcoatRoughness: 0.3, normal: 0.9, glow: 0.05 },
 };
 
 /* Set fotografico: grandi pannelli luminosi, come un softbox sul bancone. Nessun file HDR da scaricare. */
@@ -291,7 +291,7 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
 
   const view = { w: 1, h: 1, dpr: 1 };
   /* Lo stato della scena, mosso dallo scroll (hero.js). mood: 0 = notte sulla brace, 1 = servito. */
-  const shot = { x: 0, y: 0, span: 0.9, spanX: 0.9, build: 0, yaw: 0, tilt: 0, pitch: 0.15, zoom: 1, focus: 1, aim: 0, mood: 0, settle: 0 };
+  const shot = { x: 0, y: 0, span: 0.9, spanX: 0.9, build: 0, yaw: 0, tilt: 0, pitch: 0.15, zoom: 1, focus: 1, aim: 0, mood: 0, settle: 0, gap: 0, px: 100, fix: 0 };
   let time = 0;
   let extras = true;
 
@@ -300,7 +300,7 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
     const local = parts.map(part => landing(part, build));
     parts.forEach((part, i) => {
       const { t, fall } = local[i];
-      const y = part.y + part.up * (1 - fall);
+      const y = part.y + part.up * (1 - fall) + (part.over ? shot.gap : 0);
       part.now = y;
       const away = 1 - fall;
       part.holder.position.set(0, y + Math.sin(time * 0.9 + i * 1.3) * 0.025 * away, 0);
@@ -308,7 +308,7 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
       part.holder.rotation.set(0.10 * away * side, (part.turn || 0) + (0.9 * away + Math.sin(time * 0.35 + i) * 0.06 * away) * side, 0.07 * away * -side);
       if (part.press) {
         const k = 1 - smooth(0.55, 1, t);
-        part.holder.scale.set(0.955 - 0.085 * k, 1 + 0.55 * k, 0.955 - 0.085 * k);
+        part.holder.scale.set(0.97 - 0.05 * k, 1 + 0.22 * k, 0.97 - 0.05 * k);
       }
       if (part.melt && part.mesh.morphTargetInfluences) part.mesh.morphTargetInfluences[0] = 1 - smooth(0.45, 1, t);
     });
@@ -326,11 +326,11 @@ export async function mountBurger({ canvas, url, lite = false, maxDpr = 2 }) {
     burger.rotation.y = -0.35 + shot.yaw;
   }
 
-  /* Scintille: partono quando il primo e il secondo smash toccano terra. */
-  const presses = parts.filter(part => part.press);
+  /* Scintille: partono quando la carne arriva sulla piastra. */
+  const press = parts.find(part => part.press);
   function sparks() {
     const k = part => clamp((shot.build - part.at[1] + 0.012) / 0.13);
-    fire.material.uniforms.uHit.value.set(k(presses[0]), presses[0].y, k(presses[1]), presses[1].y);
+    fire.material.uniforms.uHit.value.set(k(press), press.y, k(press) - 0.12, press.y);
   }
 
   function light() {

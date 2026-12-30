@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera il modello 3D del Truffle smash (GLB) per la homepage del Corner Pub.
+"""Genera il modello 3D dell'El Clasico (GLB) per la homepage del Corner Pub.
 
 Ogni ingrediente è una superficie definita da una funzione matematica: la stessa
 funzione produce la mesh leggera (solo forme grandi) e le texture ad alta
@@ -154,28 +154,28 @@ def bun_cut(prof, flip, seed):
     return f
 
 
-PATTY_R, PATTY_H = 1.045, 0.2
+PATTY_R, PATTY_H = 1.03, 0.40
 
 
 def patty_edge(th):
     c = np.stack([np.cos(th), np.sin(th), np.full_like(th, 0.37)], -1)
-    return 1 + 0.045 * N(c, 1.6) + 0.035 * N2(c, 4.5) + 0.02 * N(c, 11.0)
+    return 1 + 0.03 * N(c, 1.6) + 0.022 * N2(c, 4.5) + 0.012 * N(c, 11.0)
 
 
 def patty_side(sign):
     def f(s, th, fine):
         s1 = np.clip(s, 0, 1)
         k = patty_edge(th)
-        # sezione: piatta al centro, bordo sottile e frastagliato
-        a = smooth(0.0, 1.0, (s1 - 0.72) / 0.28) if False else np.clip((s1 - 0.8) / 0.2, 0, 1)
-        r = PATTY_R * k * np.where(s1 < 0.8, s1 / 0.8 * 0.92, 0.92 + 0.08 * np.sin(a * np.pi / 2))
-        y = 0.5 * PATTY_H * np.where(s1 < 0.8, 1, np.cos(a * np.pi / 2) ** 0.75)
+        # sezione: piatta al centro, fianco tondo
+        a = np.clip((s1 - 0.66) / 0.34, 0, 1)
+        r = PATTY_R * k * np.where(s1 < 0.66, s1 / 0.66 * 0.84, 0.84 + 0.16 * np.sin(a * np.pi / 2) ** 0.9)
+        y = 0.5 * PATTY_H * np.where(s1 < 0.66, 1, np.cos(a * np.pi / 2) ** 0.8)
         p = xyz(r, sign * y, th)
         d = xyz(np.cos(np.pi / 2 * (1 - a)), sign * np.sin(np.pi / 2 * (1 - a)), th)
         lump = 0.030 * N.fbm(p, 4.2, 2) * (0.45 + 0.55 * a)
         p = p + d * lump[..., None]
         w = 0.03 * np.stack([N2(p, 9, i * 5.0) for i in range(3)], -1)
-        box = ((-1.3, -0.25, -1.3), (1.3, 0.25, 1.3))
+        box = ((-1.3, -0.35, -1.3), (1.3, 0.35, 1.3))
         d1, e1, i1 = grains(p, 1500, 77, box, w)
         big = 1 - smooth(0.0, 0.085, d1)
         gap = smooth(0.0, 0.035, e1)
@@ -186,10 +186,10 @@ def patty_side(sign):
             p = p + d * (0.014 * (gap - 1) + 0.007 * (1 - smooth(0, 0.035, d2)) + 0.0045 * fb)[..., None]
         tone = np.random.default_rng(3).uniform(-1, 1, 200000)[i1 % 200000]
         crust = np.clip(0.52 + 0.30 * N.fbm(p, 3.4, 3) + 0.17 * tone + 0.16 * fb, 0, 1)
-        col = mix(rgb("#bd8361"), rgb("#8a5439"), smooth(0.05, 0.45, crust))
-        col = mix(col, rgb("#5a3020"), smooth(0.4, 0.8, crust))
-        col = mix(col, rgb("#28120b"), smooth(0.8, 1.1, crust))
-        col = mix(col, rgb("#2a120b"), 0.75 * (1 - gap))
+        col = mix(rgb("#c98f6b"), rgb("#a0684a"), smooth(0.05, 0.45, crust))
+        col = mix(col, rgb("#74432d"), smooth(0.4, 0.8, crust))
+        col = mix(col, rgb("#3a1d12"), smooth(0.8, 1.1, crust))
+        col = mix(col, rgb("#371a10"), 0.7 * (1 - gap))
         juicy = smooth(0.1, 0.8, N.fbm(p, 6.0, 2) + 0.2)
         rough = 0.62 - 0.30 * juicy * gap + 0.12 * fb
         return p + [0, PATTY_H / 2, 0], col, rough
@@ -276,19 +276,48 @@ def cheddar(p, s, th, fine):
     return col, 0.30 + 0.08 * N2.fbm(p, 7, 2), None
 
 
-def truffle(p, s, th, fine):
+def mayo(p, s, th, fine):
     v = N.fbm(p, 4, 3)
-    col = mix(rgb("#e9dfc6"), rgb("#d8c9a6"), np.clip(0.5 + 0.5 * v, 0, 1))
-    box = ((-1.4, -0.7, -1.4), (1.4, 0.2, 1.4))
-    w = 0.02 * np.stack([N2(p, 22, i * 5.0) for i in range(3)], -1)
-    d, _, i = grains(p, 900, 91, box, w)
-    size = np.random.default_rng(5).uniform(0.005, 0.027, 4096)[i % 4096]
-    fleck = 1 - smooth(0.75, 1.05, d / size)
-    d2, _, i2 = grains(p, 2600, 92, box, w)
-    size2 = np.random.default_rng(6).uniform(0.001, 0.011, 4096)[i2 % 4096]
-    dust = 1 - smooth(0.7, 1.1, d2 / size2)
-    col = mix(col, rgb("#2a211a"), np.clip(fleck * 0.93 + dust * 0.7, 0, 1))
-    return col, 0.34 + 0.25 * fleck, 0.004 * fleck
+    return mix(rgb("#f3e8c9"), rgb("#e6d6ab"), np.clip(0.5 + 0.5 * v, 0, 1)), 0.30 + 0.05 * v, None
+
+
+def ketchup(p, s, th, fine):
+    v = N.fbm(p, 4, 3)
+    col = mix(rgb("#a81508"), rgb("#7d0c05"), np.clip(0.5 + 0.6 * v, 0, 1))
+    return col, 0.20 + 0.06 * N2.fbm(p, 9, 2), 0.004 * N2.fbm(p, 16, 2)
+
+
+# ---------- insalata ----------
+def lettuce(sign):
+    """Foglia riccia: piatta al centro, sempre più arricciata verso il bordo."""
+    def f(s, th, fine):
+        s1 = np.clip(s, 0, 1)
+        c = np.stack([np.cos(th), np.sin(th), np.full_like(th, 0.61)], -1)
+        R = 1.17 + 0.06 * N(c, 1.5) + 0.035 * N2(c, 4.0)
+        r = R * s1
+        k = smooth(0.66, 1.0, s1)
+        q = np.stack([np.cos(th), np.sin(th), 0.55 * s1], -1)
+        big = np.sin(7 * th + 2.6 * N(c, 1.7) + 1.2 * s1)
+        fine_w = np.sin(18 * th + 4.0 * N2(c, 2.3) - 2.0 * s1)
+        y = k * (0.045 * big + 0.062 * fine_w * k * (0.75 + 0.5 * N2(c, 3.1)) + 0.035 * N2(q, 8.0)) - 0.035 * smooth(0.8, 1.0, s1)
+        r = r + k * 0.055 * np.cos(18 * th + 4.0 * N2(c, 2.3) - 2.0 * s1 + 0.6)
+        p = xyz(r, y, th)
+        e = np.sqrt(np.clip(1 - np.clip((s1 - 0.97) / 0.03, 0, 1) ** 2, 0, 1))
+        # nervature a ventaglio, che si dividono verso il bordo
+        warp = 0.35 * N2(p, 3.0)
+        rib = np.abs(np.sin(6.5 * th + warp + 0.6 * N(p, 1.6)))
+        rib2 = np.abs(np.sin(19 * th + 2.2 * warp + 1.5 * N(p, 2.6)))
+        vein = (1 - smooth(0.0, 0.13, rib)) * (1 - 0.6 * s1) + 0.45 * (1 - smooth(0.0, 0.22, rib2)) * smooth(0.35, 0.7, s1)
+        fb = N2.fbm(p, 9, 4)
+        p = p + np.array([0, 1, 0]) * (sign * 0.011 * e)[..., None]
+        if fine:
+            p = p + np.array([0, 1, 0]) * (0.010 * fb + 0.009 * N(p, 26) - 0.010 * sign * vein)[..., None]
+        pale = np.clip(1.15 - 1.25 * s1 + 0.5 * vein + 0.12 * fb, 0, 1)
+        col = mix(rgb("#5f8f25"), rgb("#bdd06a"), smooth(0.1, 0.85, pale))
+        col = mix(col, rgb("#3f6e14"), 0.55 * smooth(0.86, 1.0, s1) * np.clip(0.7 + 0.6 * fb, 0, 1))
+        col = mix(col, rgb("#d9e59a"), 0.35 * np.clip(vein, 0, 1))
+        return p + [0, 0.02, 0], col * (1 + 0.10 * fb)[..., None], 0.42 + 0.12 * fb
+    return f
 
 
 # ---------- bacon ----------
@@ -541,15 +570,15 @@ def build(path, q, tex):
 
     bun("corona", CROWN, False, 1)
     bun("base", HEEL, True, 2)
-    two_sided("smash", patty_side(1), patty_side(-1), big, n(220), n(46), bias=0.62)
-    for k, (name, sh) in enumerate([("cheddar1", square(0.97, 5, 21, 0.22)), ("cheddar2", square(0.97, 5, 34, 0.24, 0.7))]):
-        flat = sheet(3 + k, square(0.98, 9, 21, 0.0, 0.7 * k), 1.0, 0.045, cheddar, melted=False)
-        m = sheet(3 + k, sh, 1.0, 0.045, cheddar)
-        two_sided(name, m(1), m(-1), small, n(200), n(40), flat, bias=0.8)
-    m = sheet(8, blob(0.93, 8, 0.12), 0.97, 0.075, truffle)
-    two_sided("tartufo1", m(1), m(-1), small, n(160), n(30), bias=0.8)
-    m = sheet(9, blob(0.97, 17, 0.30, 7), 1.0, 0.06, truffle)
-    two_sided("tartufo2", m(1), m(-1), small, n(180), n(38), bias=0.8)
+    two_sided("hamburger", patty_side(1), patty_side(-1), big, n(220), n(56), bias=0.7)
+    two_sided("insalata", lettuce(1), lettuce(-1), big, n(330), n(40), bias=0.6)
+    flat = sheet(3, square(0.98, 9, 21, 0.0), 1.0, 0.05, cheddar, melted=False)
+    m = sheet(3, square(1.0, 5, 21, 0.30), 0.985, 0.05, cheddar)
+    two_sided("cheddar", m(1), m(-1), small, n(220), n(44), flat, bias=0.8)
+    m = sheet(8, blob(0.68, 8, 0.44, 7), 0.95, 0.065, ketchup)
+    two_sided("ketchup", m(1), m(-1), small, n(180), n(34), bias=0.8)
+    m = sheet(9, blob(0.90, 17, 0.12, 7), 0.96, 0.05, mayo)
+    two_sided("maionese", m(1), m(-1), small, n(180), n(38), bias=0.8)
 
     # quattro fette, due texture
     fs = [bacon(1), bacon(2)]

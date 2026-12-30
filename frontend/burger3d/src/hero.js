@@ -1,13 +1,14 @@
-/* Hero del Corner Pub: lo scroll monta lo smash burger sulla brace, poi lo serve.
-   Tre livelli, scelti dal dispositivo: 3D, ritagli 2D (senza WebGL o su hardware lento), immagine ferma. */
+/* Hero del Corner Pub: il logo sta nel mezzo del burger aperto; con lo scroll va nell'intestazione
+   e il burger si monta sulla brace. Si parte dai ritagli 2D, il 3D subentra se il dispositivo lo regge; con "riduci
+   movimento" resta un'immagine ferma. */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { LAYERS, clamp, framing, landing, lerp } from './layers.js';
+import { LAYERS, OPEN, framing, landing, lerp } from './layers.js';
 import sprites from './sprites.json';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const ASSET_VERSION = '2';
+const ASSET_VERSION = '3';
 const DIR = '/images/3d/';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,7 +33,8 @@ function start() {
   const $ = name => root.querySelector(`[data-hero-${name}]`);
   const stage = $('stage');
   const canvas = $('canvas');
-  const poster = $('poster');
+  const logo = $('logo');
+  const brand = document.querySelector('.site-header .brand');
   const spriteBox = $('sprites');
   const intro = $('intro');
   const final = $('final');
@@ -44,7 +46,7 @@ function start() {
     return;
   }
 
-  let mode = 'poster';
+  let mode = 'sprite';
   let burger = null;
   let layers = null;
   let visible = true;
@@ -69,25 +71,42 @@ function start() {
     return { y: 0.5 - (top + bottom) / 2 / size.h, span: (bottom - top) / size.h };
   }
 
+  /* Inquadratura di partenza: il burger aperto si allarga quanto serve per lasciare il logo nel mezzo. */
+  function opening() {
+    const solid = OPEN.above - OPEN.below;
+    const full = OPEN.top - solid;
+    const pose = (px, hole) => {
+      const gap = hole / px - solid;
+      return { px, gap, focus: (OPEN.below + OPEN.above + gap) / 2 };
+    };
+    if (size.wide) {
+      const hole = Math.max(logo.offsetWidth, intro.offsetWidth) + size.w * 0.1;
+      const px = Math.min((size.w * 1.03 - hole) / full, size.h * 0.31);
+      return { ...pose(px, hole), tilt: 1.47, x: 0, y: 0.5 - logo.offsetTop / size.h };
+    }
+    const top = (document.getElementById('siteHeader')?.offsetHeight || 64) + 8;
+    const room = intro.offsetTop - 18 - top;
+    const hole = logo.offsetHeight + 56;
+    const px = Math.min((room - hole) / (full + 0.12), size.w * 0.41);
+    const middle = top + (room - px * full - hole) / 2 + px * (OPEN.top - OPEN.above) + hole / 2;
+    logo.style.top = `${middle}px`;
+    return { ...pose(px, hole), tilt: 0, x: 0, y: 0.5 - middle / size.h };
+  }
+
   const heightNear = id => LAYERS.find(layer => layer.id === id).y + 0.1;
 
   function direct() {
     timeline?.scrollTrigger?.kill();
     timeline?.kill();
-    gsap.set([intro, final, ...beats], { clearProps: 'all' });
+    gsap.set([logo, intro, final, ...beats], { clearProps: 'all' });
     measure();
 
     const wide = size.wide;
-    const first = wide ? null : above(intro);
     const mid = wide ? null : above(beats[0]);
     const last = wide ? null : above(final);
     Object.assign(shot, {
-      build: 0, yaw: -0.4, pitch: 0.1, zoom: 1, focus: 1, aim: 0, mood: 0, settle: 0,
-      tilt: wide ? 0.62 : 0.2,
-      x: wide ? 0.215 : 0,
-      y: wide ? 0.0 : first.y,
-      span: wide ? 0.98 : first.span,
-      spanX: wide ? 0.62 : 0.98,
+      build: 0, yaw: -0.4, pitch: 0.1, zoom: 1, aim: 1, mood: 0, settle: 0, fix: 1,
+      span: wide ? 0.86 : mid.span, spanX: wide ? 0.6 : 0.98, ...opening(),
     });
 
     const at = (vars, from, to, ease = 'sine.inOut') => timeline.to(shot, { ...vars, duration: to - from, ease }, from);
@@ -98,24 +117,32 @@ function start() {
       onUpdate: wake,
     });
 
-    // 1. sospesi nel buio, poi la pila si raddrizza
-    timeline.to(intro, { autoAlpha: 0, y: -50, duration: 0.07 }, 0.02);
+    // 1. il logo lascia il centro del burger e diventa quello dell'intestazione
+    const to = brand.firstElementChild.getBoundingClientRect();
+    timeline.to(intro, { autoAlpha: 0, y: 40, duration: 0.05 }, 0.015);
+    timeline.to(logo, {
+      x: to.left + to.width / 2 - logo.offsetLeft, y: to.top + to.height / 2 - logo.offsetTop,
+      scale: to.width / logo.offsetWidth, duration: 0.07, ease: 'power2.inOut',
+    }, 0.015);
+    timeline.to(logo, { opacity: 0, duration: 0.004 }, 0.086);
+    timeline.fromTo(brand, { opacity: 0 }, { opacity: 1, duration: 0.012 }, 0.066);
     at({ build: 1 }, 0.06, 0.70, 'none');
     at({ yaw: 1.3 }, 0, 0.70, 'none');
-    at({ tilt: 0, ...side(0.19), ...(wide ? { span: 0.86, spanX: 0.6 } : mid) }, 0.02, 0.16);
+    at({ tilt: 0, gap: 0, fix: 0, y: wide ? 0 : mid.y, ...side(0.22) }, 0.02, 0.16);
     // 2. la carne tocca la piastra: la camera ci va addosso
-    at({ zoom: wide ? 2.0 : 1.6, focus: heightNear('smash1'), aim: 1, pitch: 0.2 }, 0.11, 0.22);
+    at({ focus: heightNear('hamburger') }, 0.02, 0.16);
+    at({ zoom: wide ? 1.9 : 1.5, pitch: 0.2 }, 0.11, 0.22);
     // 3. il cheddar
-    at({ ...side(-0.21), focus: heightNear('cheddar1'), zoom: wide ? 1.8 : 1.6, pitch: 0.12 }, 0.255, 0.315);
+    at({ ...side(-0.23), focus: heightNear('hamburger') + 0.2, zoom: wide ? 1.75 : 1.5, pitch: 0.12 }, 0.255, 0.315);
     // 4. bacon, dall'altra parte
-    at({ ...side(0.2), focus: heightNear('cheddar2'), zoom: wide ? 1.7 : 1.45, pitch: 0.26 }, 0.415, 0.47);
+    at({ ...side(0.22), focus: heightNear('cheddar'), zoom: wide ? 1.7 : 1.45, pitch: 0.26 }, 0.415, 0.47);
     // 5. si allarga e il pane chiude
-    at({ ...side(0.17), aim: 0, zoom: 1, span: wide ? 0.74 : mid.span, pitch: 0.1 }, 0.57, 0.70);
+    at({ ...side(0.2), aim: 0, zoom: 1, span: wide ? 0.74 : mid.span, pitch: 0.1 }, 0.57, 0.70);
     at({ settle: 1 }, 0.70, 0.82, 'none');
     // 6. servito: il buio diventa rosso Corner
     timeline.fromTo(served, { '--open': 0 }, { '--open': 1, duration: 0.14, ease: 'power2.in' }, 0.72);
     at({ mood: 1 }, 0.72, 0.84);
-    at({ yaw: 2.35, pitch: 0.14, ...(wide ? { x: 0.18, span: 0.8, spanX: 0.52 } : last) }, 0.70, 0.90);
+    at({ yaw: 2.35, pitch: 0.14, ...(wide ? { x: 0.21, y: -0.5 * to.bottom / size.h, span: 0.8, spanX: 0.5 } : last) }, 0.70, 0.90);
     timeline.fromTo(final, { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, duration: 0.07, ease: 'power2.out' }, 0.84);
     timeline.to({}, { duration: 0.09 }, 0.91);
 
@@ -128,20 +155,10 @@ function start() {
       timeline.to(beat, { autoAlpha: 0, y: -26, duration: 0.02 }, to - 0.02);
     });
     ScrollTrigger.refresh();
-    placePoster();
     wake();
   }
 
   /* ---------- disegno ---------- */
-
-  function placePoster() {
-    // stessa inquadratura del primo fotogramma 3D; solo transform, così la pagina non si sposta
-    const pose = sprites.poster[size.wide ? 'wide' : 'tall'];
-    const f = framing({ ...size, ...shot, build: 0 });
-    const scale = (f.unit / pose.unit) * (pose.size / size.h);
-    poster.style.transform = `translate(-50%, -50%) translate(${shot.x * size.w}px, ${-shot.y * size.h}px) scale(${scale})`;
-    poster.style.visibility = 'visible';
-  }
 
   function drawSprites() {
     const f = framing({ ...size, ...shot });
@@ -151,7 +168,7 @@ function start() {
     spriteBox.style.transform = `translate(${cx}px, ${cy}px) rotate(${shot.tilt}rad) scale(${k}) translateY(${(f.tall / 2) * sprites.unit}px)`;
     LAYERS.forEach((layer, i) => {
       const away = 1 - landing(layer, shot.build).fall;
-      layers[i].style.transform = `translateY(${-layer.up * away * sprites.unit}px) rotate(${(i % 2 ? 1 : -1) * 3 * away}deg)`;
+      layers[i].style.transform = `translateY(${-(layer.up * away + (layer.over ? shot.gap : 0)) * sprites.unit}px) rotate(${(i % 2 ? 1 : -1) * 3 * away}deg)${layer.melt ? ` scaleY(${1 - 0.62 * away})` : ''}`;
     });
   }
 
@@ -159,10 +176,8 @@ function start() {
     if (mode === '3d') {
       burger.set({ ...shot, yaw: shot.yaw + spin }, seconds);
       burger.render();
-    } else if (mode === 'sprite') {
-      drawSprites();
     } else {
-      poster.style.opacity = 1 - clamp((timeline?.progress() || 0) / 0.12);
+      drawSprites();
     }
   }
 
@@ -217,7 +232,7 @@ function start() {
     wake();
   }
 
-  function useSprites() {
+  function showSprites() {
     if (!layers) {
       spriteBox.innerHTML = LAYERS.map(({ id }) => {
         const s = sprites.layers[id];
@@ -226,12 +241,13 @@ function start() {
       }).join('');
       layers = [...spriteBox.children];
     }
-    Promise.all(layers.map(img => img.decode().catch(() => {}))).then(() => {
-      const old = burger;
-      setMode('sprite');
-      burger = null;
-      old?.dispose();
-    });
+    setMode('sprite');
+  }
+
+  function useSprites() {
+    showSprites();
+    burger?.dispose();
+    burger = null;
   }
 
   function gpuOk() {
@@ -253,7 +269,7 @@ function start() {
     const lite = coarse || size.w < 900 || (navigator.deviceMemory || 8) <= 4;
     const { mountBurger } = await import(`/js/burger3d.js?v=${ASSET_VERSION}`);
     burger = await mountBurger({
-      canvas, lite, url: `${DIR}${lite ? 'burger-lite' : 'burger'}.glb?v=1`, maxDpr: lite ? 1.75 : 2,
+      canvas, lite, url: `${DIR}${lite ? 'burger-lite' : 'burger'}.glb?v=2`, maxDpr: lite ? 1.75 : 2,
     });
     burger.layout({ width: size.w, height: size.h });
     canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); useSprites(); }, { once: true });
@@ -297,7 +313,7 @@ function start() {
 
   /* ---------- avvio ---------- */
 
-  root.dataset.mode = 'poster';
+  showSprites();
   direct();
   let settle = 0;
   const resized = new ResizeObserver(() => {
@@ -308,7 +324,7 @@ function start() {
       burger?.layout({ width: size.w, height: size.h, dpr: burger.dpr });
     }, 80);
   });
-  [stage, intro, final].forEach(box => resized.observe(box));
+  [stage, logo, intro, final].forEach(box => resized.observe(box));
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) wake();

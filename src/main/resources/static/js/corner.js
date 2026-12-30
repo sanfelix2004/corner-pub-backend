@@ -23,7 +23,7 @@ const EVENT_FIRST_SLOT = 20 * 60;
 const EVENT_LAST_SLOT = 23 * 60;
 
 const MENU_CATEGORY_ORDER = [
-  'smash', 'panini', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
+  'panini', 'smash', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
   'insalat', 'combo', 'bombette', 'polpette', 'carne', 'pinse', 'vino', 'toast',
 ];
 
@@ -508,16 +508,18 @@ function openDish(item) {
   openDialog($('#dishDialog'));
 }
 
-/* I burger in homepage: stessi piatti del menù, prima gli smash e poi i panini. */
+/* I burger in homepage: prima gli hamburger, poi gli altri panini; gli smash a parte, più piccoli. */
 function renderBurgers() {
   const row = $('#burgerRow');
   if (!row) return;
   const isSmash = item => /smash/i.test(item.categoryName || '');
-  const list = [
-    ...menu.items.filter(isSmash),
-    ...menu.items.filter(item => !isSmash(item) && /panin/i.test(item.categoryName || '')),
-  ];
-  toggleSection('burger', ['navBurger', 'mobileNavBurger'], list.length > 0);
+  const panini = menu.items.filter(item => !isSmash(item) && /panin/i.test(item.categoryName || ''));
+  const isHamburger = item => /hamburger/i.test(item.descrizione || '');
+  const star = panini.find(item => /^el clasico$/i.test((item.titolo || '').trim()));
+  const list = [...panini.filter(isHamburger), ...panini.filter(item => !isHamburger(item))]
+    .sort((a, b) => (b === star) - (a === star));
+  const smash = menu.items.filter(isSmash);
+  toggleSection('burger', ['navBurger', 'mobileNavBurger'], list.length + smash.length > 0);
   row.innerHTML = list.map(item => `
     <li>
       <button type="button" class="burger-card" data-item-id="${esc(item.id)}">
@@ -530,8 +532,17 @@ function renderBurgers() {
       </button>
     </li>`).join('');
 
-  // Il burger 3D è il Truffle smash: testo e prezzo restano quelli del menù.
-  const star = list.find(item => /truffle/i.test(item.titolo || ''));
+  $('#smashBox').hidden = !smash.length;
+  $('#smashRow').innerHTML = smash.map(item => `
+    <li>
+      <button type="button" class="smash-item" data-item-id="${esc(item.id)}">
+        <img src="${esc(photoUrl(item.imageUrl))}" alt="" width="96" height="96" loading="lazy" decoding="async" data-fallback="">
+        <span>${esc(item.titolo)}</span>
+        <span class="price">${money(item.prezzo)}</span>
+      </button>
+    </li>`).join('');
+
+  // Il burger 3D è l'El Clasico: testo e prezzo restano quelli del menù.
   if (star) {
     if (star.descrizione) $('#heroDishDesc').textContent = star.descrizione.trim();
     $('#heroDishPrice').textContent = money(star.prezzo);
@@ -556,8 +567,8 @@ function initBurgers() {
   next.addEventListener('click', () => step(1));
   row.addEventListener('scroll', sync, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(sync).observe(row);
-  row.addEventListener('click', event => {
-    const card = event.target.closest('.burger-card');
+  $('#burger').addEventListener('click', event => {
+    const card = event.target.closest('.burger-card, .smash-item');
     const item = card && menu.items.find(entry => String(entry.id) === card.dataset.itemId);
     if (item) openDish(item);
   });
