@@ -5,5 +5,5 @@ import com.corner.pub.model.InEvidenza;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InEvidenzaRepository extends JpaRepository<InEvidenza, Long> {
-    // eventualmente metodi custom…
+    void deleteByProdotto_Id(Long menuItemId);
 }

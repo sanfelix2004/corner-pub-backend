@@ -147,7 +147,11 @@ public class ReservationService {
     @Transactional
     public ReservationResponse createReservation(ReservationRequest request) {
         bookingSettingsService.assertTableBookingsOpen();
+        return saveNewReservation(request);
+    }
 
+    /** Creazione vera e propria: il blocco "siamo pieni" vale solo per chi prenota dal sito. */
+    private ReservationResponse saveNewReservation(ReservationRequest request) {
         User user = userService.findOrCreate(request.getName(), request.getSurname(), request.getPhone());
 
         // Aggiorna versione privacy utente se necessario
@@ -318,8 +322,8 @@ public class ReservationService {
             runAfterCommit(() -> mailService.notifyReservationCreated(saved));
             return toResponse(saved);
         }
-        // Prenotazione normale
-        return createReservation(request);
+        // Prenotazione normale: lo staff può inserirla anche con le prenotazioni online chiuse
+        return saveNewReservation(request);
     }
 
     @Transactional
@@ -328,12 +332,30 @@ public class ReservationService {
                 .orElseThrow(() -> new ReservationNotFoundException("ID", id.toString()));
 
         User user = userService.findOrCreate(request.getName(), request.getSurname(), request.getPhone());
-        reservation.setUser(user);
+        // findOrCreate non cambia il nome di un cliente già in anagrafica: qui è lo staff che lo corregge
+        if (request.getName() != null && !request.getName().isBlank()) {
+            user.setName(request.getName().trim());
+            userRepository.save(user);
+        }
         LocalDate date = parseDate(request.getDate());
         LocalTime time = parseTime(request.getTime());
 
+        reservationRepository.findAllByDate(date).stream()
+                .filter(r -> !Objects.equals(r.getId(), id) && r.getUser() != null
+                        && Objects.equals(r.getUser().getId(), user.getId()))
+                .findAny()
+                .ifPresent(r -> {
+                    throw new ReservationAlreadyExistsException(user.getPhone(), request.getDate());
+                });
+
         enforceCapacity(date, time, request.getPeople(), reservation.getId());
 
+        // Se nel nuovo orario il tavolo è già di un altro, va riassegnato
+        if (isTableTaken(date, time, reservation.getTableNumber(), id)) {
+            reservation.setTableNumber(null);
+        }
+
+        reservation.setUser(user);
         reservation.setDate(date);
         reservation.setTime(time);
         reservation.setPeople(request.getPeople());
@@ -342,13 +364,19 @@ public class ReservationService {
         return toResponse(reservationRepository.save(reservation));
     }
 
+    private boolean isTableTaken(LocalDate date, LocalTime time, String table, Long ignoreReservationId) {
+        return table != null && getReservationsAt(date, time).stream()
+                .anyMatch(r -> !Objects.equals(r.getId(), ignoreReservationId) && table.equals(r.getTableNumber()));
+    }
+
     @Transactional
     public ReservationResponse assignTable(Long id, String tableNumber) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new ReservationNotFoundException("ID", id.toString()));
 
         if (tableNumber == null || tableNumber.isBlank()) {
-            throw new BadRequestException("Numero tavolo mancante");
+            reservation.setTableNumber(null);
+            return toResponse(reservationRepository.save(reservation));
         }
         int tn;
         try {
@@ -360,10 +388,7 @@ public class ReservationService {
             throw new BadRequestException("Il tavolo deve essere compreso tra 1 e " + MAX_TABLES);
         }
         // verifica non occupato nello stesso slot
-        boolean taken = getReservationsAt(reservation.getDate(), reservation.getTime()).stream()
-                .anyMatch(r -> !Objects.equals(r.getId(), reservation.getId())
-                        && String.valueOf(tn).equals(r.getTableNumber()));
-        if (taken) {
+        if (isTableTaken(reservation.getDate(), reservation.getTime(), String.valueOf(tn), id)) {
             throw new BadRequestException("Tavolo già occupato per questo orario");
         }
 

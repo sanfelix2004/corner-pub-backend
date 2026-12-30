@@ -2,203 +2,53 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Pagina di login per lo staff di Corner">
-    <title>Login Corner Staff</title>
-    <link rel="icon" href="images/favicon.ico?v=2" sizes="any" />
-    <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
-    <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
-
-    <!-- Bootstrap CSS con fallback locale -->
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
-          integrity="sha384-JcKb8q3iqJ61gNV9KGb8thSsNjpSL0n8PARn9HuZOnIxN0hoP+VmmDGMN5t9UJ0Z"
-          crossorigin="anonymous">
-
-    <!-- Font Awesome per le icone -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1410">
+    <meta name="robots" content="noindex">
+    <title>Accesso staff – Corner Pub</title>
+    <link rel="icon" href="images/favicon.ico?v=2" sizes="any">
+    <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2">
+    <link rel="stylesheet" href="css/admin.css?v=1">
     <style>
-        :root {
-            --primary-color: #e8c547;
-            --secondary-color: #f6f4ef;
-            --accent-color: #c9a62e;
-            --text-color: #1a1a1a;
-        }
-
-        body {
-            background-color: var(--secondary-color);
-            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            color: var(--text-color);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-        }
-
-        .login-container {
-            width: 100%;
-            max-width: 420px;
-            margin: auto;
-            padding: 2rem;
-        }
-
-        .login-card {
-            border: 1px solid rgba(180, 140, 40, 0.22);
-            border-radius: 1.25rem;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
-            overflow: hidden;
-            background-color: #fff7ea;
-        }
-
-        .login-header {
-            background-color: #fff;
-            color: #8a6d1d;
-            padding: 1.5rem;
-            text-align: center;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid rgba(180, 140, 40, 0.18);
-        }
-
-        .login-header p {
-            margin: 0 0 0.4rem;
-            color: #8a6d1d;
-            font-size: 0.78rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            font-weight: 700;
-        }
-
-        .login-header h3 {
-            font-weight: 800;
-            margin: 0;
-            color: #111;
-        }
-
-        .login-body {
-            padding: 0 2rem 2rem;
-        }
-
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
-
-        .form-control {
-            padding: 0.75rem 1rem;
-            border-radius: 0.7rem;
-            background: #fff;
-            border: 1px solid rgba(180, 140, 40, 0.28);
-            color: #111;
-            transition: all 0.3s;
-        }
-
-        .form-control:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 0.2rem rgba(232, 197, 71, 0.25);
-            background: #fff;
-            color: #111;
-        }
-
-        .btn-login {
-            background-color: var(--primary-color);
-            border: none;
-            padding: 0.85rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #111;
-            border-radius: 0.85rem;
-            transition: all 0.3s;
-        }
-
-        .btn-login:hover,
-        .btn-login:focus {
-            background-color: var(--accent-color);
-            color: #111;
-            box-shadow: 0 0 0 0.2rem rgba(232, 197, 71, 0.28);
-        }
-
-        .input-icon {
-            position: relative;
-        }
-
-        .input-icon i {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            left: 15px;
-            color: #b08918;
-        }
-
-        .input-icon input {
-            padding-left: 2.5rem;
-        }
-
-        /* Responsive adjustments */
-        @media (max-width: 576px) {
-            .login-container {
-                padding: 1rem;
-            }
-
-            .login-body {
-                padding: 0 1rem 1rem;
-            }
-
-            .login-header {
-                padding: 1rem;
-            }
-        }
-
-        @media (max-height: 600px) {
-            body {
-                align-items: flex-start;
-                padding-top: 2rem;
-            }
-        }
+        body { min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--night); }
+        .login { width: min(400px, 100%); padding: 28px 26px; border-radius: 18px; background: #fff; }
+        .login h1 { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+        .login > p:not(.form-error) { margin: 4px 0 22px; color: var(--soft); }
+        .login .form-error { margin: 16px 0; }
+        .login .btn { width: 100%; }
+        .login .show { min-height: 44px; margin: -8px 0 12px; }
     </style>
 </head>
 <body>
-<div class="login-container">
-    <div class="login-card">
-        <div class="login-header">
-            <p>Corner Pub</p>
-            <h3><i class="fas fa-user-shield mr-2"></i> Accesso staff</h3>
-        </div>
-        <div class="login-body">
-            <form method="post" action="/login" autocomplete="off">
-                <div class="form-group input-icon">
-                    <i class="fas fa-user"></i>
-                    <input type="text"
-                           class="form-control"
-                           name="username"
-                           placeholder="Inserisci username"
-                           required
-                           aria-label="Username">
-                </div>
-                <div class="form-group input-icon">
-                    <i class="fas fa-lock"></i>
-                    <input type="password"
-                           class="form-control"
-                           name="password"
-                           placeholder="Inserisci password"
-                           required
-                           aria-label="Password">
-                </div>
-                <button type="submit" class="btn btn-login btn-block">
-                    <i class="fas fa-sign-in-alt mr-2"></i> Accedi
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
+<main class="login">
+    <h1>Corner Pub</h1>
+    <p>Accesso al gestionale</p>
+    <p class="form-error" id="message" role="alert" hidden></p>
+    <form method="post" action="/login">
+        <label class="field"><span>Nome utente</span>
+            <input type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus></label>
+        <label class="field"><span>Password</span>
+            <input type="password" id="password" name="password" autocomplete="current-password" required></label>
+        <button type="button" class="link show" id="show" aria-pressed="false">Mostra password</button>
+        <button type="submit" class="btn btn-main">Entra</button>
+    </form>
+</main>
+<script>
+    const message = document.getElementById('message');
+    const why = new URLSearchParams(location.search);
+    if (why.has('error')) message.textContent = 'Nome utente o password sbagliati. Riprova.';
+    else if (why.has('scaduta')) message.textContent = 'La sessione è scaduta: rientra per continuare.';
+    message.hidden = !message.textContent;
 
-<!-- Scripts Bootstrap con fallback locale -->
-<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
-        integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
-        crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"
-        integrity="sha384-9/reFTGAW83EW2RDu2S0VKaIzap3H66lZH81PoYlFhbGU+6BZp6G7niu735Sk7lN"
-        crossorigin="anonymous"></script>
-<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"
-        integrity="sha384-B4gt1jrGC7Jh4AgTPSdUtOBvfO8shuf57BaghqFfPlYxofvL8/KUEfYiJOMMV+rV"
-        crossorigin="anonymous"></script>
+    const show = document.getElementById('show');
+    show.addEventListener('click', () => {
+        const box = document.getElementById('password');
+        const visible = box.type === 'password';
+        box.type = visible ? 'text' : 'password';
+        show.textContent = visible ? 'Nascondi password' : 'Mostra password';
+        show.setAttribute('aria-pressed', String(visible));
+    });
+</script>
 </body>
 </html>
