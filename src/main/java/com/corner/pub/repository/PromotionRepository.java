@@ -14,6 +14,8 @@ import java.util.Optional;import org.springframework.data.jpa.repository.EntityG
 @Repository
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
 
+    List<Promotion> findDistinctByItems_MenuItem_Id(Long menuItemId);
+
     @Query("""
            select distinct p from Promotion p
            left join fetch p.items i

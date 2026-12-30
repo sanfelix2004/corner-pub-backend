@@ -546,7 +546,10 @@ public class EventService {
                     .sumPartecipantiByEventIdAndOccurrenceDate(event.getId(), occ)
                     .orElse(0L);
         } else {
-            totale = registrationRepository.countByEventId(event.getId());
+            // Una iscrizione può valere più persone: i posti occupati sono le persone
+            totale = event.isRunClub()
+                    ? registrationRepository.countByEventId(event.getId())
+                    : registrationRepository.sumPartecipantiByEventId(event.getId()).orElse(0L);
         }
 
         EventResponse response = new EventResponse(event, totale);

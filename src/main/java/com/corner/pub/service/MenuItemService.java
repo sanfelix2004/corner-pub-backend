@@ -13,7 +13,9 @@ import com.corner.pub.model.MenuItemAllergen;
 import com.corner.pub.repository.AllergenRepository;
 import com.corner.pub.repository.CategoryRepository;
 import com.corner.pub.repository.MenuItemAllergenRepository;
+import com.corner.pub.repository.InEvidenzaRepository;
 import com.corner.pub.repository.MenuItemRepository;
+import com.corner.pub.repository.PromotionRepository;
 import com.corner.pub.model.Category;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,17 +40,23 @@ public class MenuItemService {
     private static final Logger log = LoggerFactory.getLogger(MenuItemService.class);
 
     private final CategoryRepository categoryRepository;
+    private final InEvidenzaRepository inEvidenzaRepository;
+    private final PromotionRepository promotionRepository;
 
     @Autowired
     public MenuItemService(MenuItemRepository menuItemRepository,
             MenuItemAllergenRepository menuItemAllergenRepository,
             AllergenRepository allergenRepository,
             CategoryRepository categoryRepository,
+            InEvidenzaRepository inEvidenzaRepository,
+            PromotionRepository promotionRepository,
             StorageService storageService) {
         this.menuItemRepository = menuItemRepository;
         this.menuItemAllergenRepository = menuItemAllergenRepository;
         this.allergenRepository = allergenRepository;
         this.categoryRepository = categoryRepository;
+        this.inEvidenzaRepository = inEvidenzaRepository;
+        this.promotionRepository = promotionRepository;
         this.storageService = storageService;
     }
 
@@ -120,7 +128,7 @@ public class MenuItemService {
         item.setTitolo(titolo);
         item.setDescrizione(request.getDescrizione());
         item.setPrezzo(request.getPrezzo());
-        item.setVisibile(true);
+        item.setVisibile(!Boolean.FALSE.equals(request.getVisibile()));
 
         // salvo per ottenere l'ID
         MenuItem saved = menuItemRepository.save(item);
@@ -167,6 +175,9 @@ public class MenuItemService {
         item.setTitolo(request.getTitolo().trim());
         item.setDescrizione(request.getDescrizione());
         item.setPrezzo(request.getPrezzo());
+        if (request.getVisibile() != null) {
+            item.setVisibile(request.getVisibile());
+        }
 
         // Allergeni (replace completo in base alla richiesta)
         applyAllergens(item, request.getAllergens());
@@ -221,6 +232,16 @@ public class MenuItemService {
         // 1) elimina relazioni allergeni
         menuItemAllergenRepository.deleteByMenuItem_Id(id);
         storageService.deleteOwned(item.getImageUrl(), "prodotti", String.valueOf(id));
+
+        // 2) lo toglie da "In evidenza" e dalle promozioni; una promozione rimasta vuota si spegne
+        inEvidenzaRepository.deleteByProdotto_Id(id);
+        promotionRepository.findDistinctByItems_MenuItem_Id(id).forEach(promo -> {
+            promo.getItems().removeIf(entry -> id.equals(entry.getMenuItem().getId()));
+            if (promo.getItems().isEmpty()) {
+                promo.setAttiva(false);
+            }
+        });
+        promotionRepository.flush(); // le righe delle promozioni vanno cancellate prima del piatto
 
         // 3) elimina record
         menuItemRepository.deleteById(id);
