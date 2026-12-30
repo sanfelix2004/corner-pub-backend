@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin
+Disallow: /login.html
+Disallow: /run-club-admin.html
+Disallow: /run-club-login.html
+Disallow: /api/
+Allow: /api/menu
+Allow: /api/in_evidenza
+
+Sitemap: https://cornerpubgiovinazzo.com/sitemap.xml

@@ -30,7 +30,7 @@ public class Event {
     @Column(name = "poster_public_id", length = 255)
     private String posterPublicId;
 
-    /** Formula / locandina speciale (es. All You Can Eat). */
+    /** Formula / locandina speciale (es. serata a tema). */
     @Column(name = "speciale", nullable = false, columnDefinition = "boolean default false")
     private boolean speciale = false;
 

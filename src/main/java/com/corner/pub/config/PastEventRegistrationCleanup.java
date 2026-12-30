@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Dopo la fine di un'occorrenza (es. All U Can Eat del venerdì) cancella
+ * Dopo la fine di un'occorrenza (es. serata del venerdì) cancella
  * gli iscritti di quella data così la lista riparte pulita per la prossima.
  */
 @Component

@@ -13,11 +13,7 @@ const API = {
   bookingSettings: '/api/booking-settings',
 };
 
-const STORAGE = {
-  booking: 'consent.booking',
-  social: 'consent.social',
-  eventsPopup: 'eventsPopupShown',
-};
+const MAPS_CONSENT = 'consent.maps';
 
 const DEFAULT_PHOTO = 'images/placeholder.svg';
 const FEATURED = 'In Evidenza';
@@ -27,7 +23,7 @@ const EVENT_FIRST_SLOT = 20 * 60;
 const EVENT_LAST_SLOT = 23 * 60;
 
 const MENU_CATEGORY_ORDER = [
-  'smash', 'panini', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
+  'panini', 'smash', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
   'insalat', 'combo', 'bombette', 'polpette', 'carne', 'pinse', 'vino', 'toast',
 ];
 
@@ -81,7 +77,8 @@ function photoUrl(url) {
 }
 
 function cssUrl(url) {
-  return encodeURI(url).replace(/['()]/g, char => `%${char.charCodeAt(0).toString(16)}`);
+  // assoluto: dentro una variabile CSS gli indirizzi relativi partirebbero dalla cartella del foglio di stile
+  return new URL(url, document.baseURI).href.replace(/['()]/g, char => `%${char.charCodeAt(0).toString(16)}`);
 }
 
 // Solo link interni o http(s): i link arrivano da contenuti inseriti a mano nel pannello admin.
@@ -379,15 +376,20 @@ function sortCategories(names) {
 
 function renderFilters(categories) {
   const names = menu.featured.size ? [FEATURED, ...categories] : categories;
-  menuEls.filters.innerHTML = names.map(name =>
-    `<button type="button" class="chip" role="tab" aria-selected="false" data-filter="${esc(name)}">${esc(name)}</button>`
-  ).join('');
+  menuEls.filters.innerHTML = names.map(name => {
+    // la foto della categoria è quella del suo primo piatto che ne ha una
+    const cover = menu.items.find(item => item.imageUrl
+      && (name === FEATURED ? menu.featured.has(item.id) : item.categoryName === name));
+    return `<button type="button" class="cat" aria-pressed="false" data-filter="${esc(name)}">
+      <img src="${esc(photoUrl(cover?.imageUrl))}" alt="" width="72" height="72" decoding="async" data-fallback="">
+      <span>${esc(name)}</span></button>`;
+  }).join('');
 }
 
 function syncFilterChips() {
   const searching = menu.query.trim().length > 0;
-  $$('.chip', menuEls.filters).forEach(chip => {
-    chip.setAttribute('aria-selected', String(!searching && chip.dataset.filter === menu.filter));
+  $$('.cat', menuEls.filters).forEach(chip => {
+    chip.setAttribute('aria-pressed', String(!searching && chip.dataset.filter === menu.filter));
   });
 }
 
@@ -399,9 +401,16 @@ function selectCategory(name, { scrollChip = true } = {}) {
   }
   renderMenu();
   if (scrollChip) {
-    $$('.chip', menuEls.filters)
+    $$('.cat', menuEls.filters)
       .find(chip => chip.dataset.filter === name)
       ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+  // La barra delle categorie è fissa: se la lista è già sopra, riparto dal primo piatto.
+  const bar = $('.menu-bar');
+  const list = menuEls.count;
+  if (bar && list && list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 4) {
+    const top = window.scrollY + list.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    window.scrollTo({ top, behavior: 'auto' });
   }
 }
 
@@ -471,7 +480,7 @@ function renderMenu() {
 function applyPendingCategory() {
   if (!menu.pendingCategory || !menu.items.length) return false;
   const wanted = String(menu.pendingCategory).trim().toLowerCase();
-  const chip = $$('.chip', menuEls.filters).find(entry => entry.dataset.filter.trim().toLowerCase() === wanted);
+  const chip = $$('.cat', menuEls.filters).find(entry => entry.dataset.filter.trim().toLowerCase() === wanted);
   menu.pendingCategory = null;
   if (!chip) return false;
   selectCategory(chip.dataset.filter);
@@ -499,6 +508,35 @@ function openDish(item) {
   openDialog($('#dishDialog'));
 }
 
+/* Il burger 3D è l'El Clasico: testo e prezzo restano quelli del menù. */
+function renderHeroDish() {
+  const star = menu.items.find(item => /^el clasico$/i.test((item.titolo || '').trim()));
+  if (!star || !$('#heroDishPrice')) return;
+  if (star.descrizione) $('#heroDishDesc').textContent = star.descrizione.trim();
+  $('#heroDishPrice').textContent = money(star.prezzo);
+  $('#heroDishPrice').hidden = false;
+}
+
+/* Vicino ai social: foto di piatti del menù, una per categoria. Toccandole si apre la scheda. */
+const WALL = [/fritti/i, /wrap/i, /polpette/i, /panin/i, /dolci/i, /carne|bombette/i];
+
+function renderWall() {
+  const wall = $('#socialDishes');
+  if (!wall) return;
+  const picks = WALL
+    .map(kind => menu.items.find(item => item.imageUrl && kind.test(item.categoryName || '')))
+    .filter(Boolean);
+  wall.innerHTML = picks.map(item => `
+    <button type="button" class="wall-dish" data-item-id="${esc(item.id)}" aria-label="${esc(item.titolo)}">
+      <img src="${esc(photoUrl(item.imageUrl))}" alt="" width="400" height="400" loading="lazy" decoding="async" data-fallback="">
+    </button>`).join('');
+  wall.addEventListener('click', event => {
+    const tile = event.target.closest('.wall-dish');
+    const item = tile && menu.items.find(entry => String(entry.id) === tile.dataset.itemId);
+    if (item) openDish(item);
+  });
+}
+
 async function loadMenu() {
   if (!menuEls.grid) return;
   try {
@@ -509,6 +547,8 @@ async function loadMenu() {
 
     const categories = sortCategories(menu.items.map(item => item.categoryName));
     renderFilters(categories);
+    renderHeroDish();
+    renderWall();
 
     if (!menu.items.length) {
       menuEls.grid.setAttribute('aria-busy', 'false');
@@ -530,7 +570,7 @@ function initMenu() {
   if (!menuEls.grid) return;
 
   menuEls.filters.addEventListener('click', event => {
-    const chip = event.target.closest('.chip');
+    const chip = event.target.closest('.cat');
     if (chip) selectCategory(chip.dataset.filter);
   });
 
@@ -585,27 +625,28 @@ function specialeHtml(item) {
   const dateLabel = item.periodoLabel || specialeDates(item.dataInizio, item.dataFine);
   const category = String(item.ctaCategoria ?? '').trim();
   const url = String(item.ctaUrl ?? '').trim();
+  const photo = photoUrl(item.immagineUrl);
   const canBook = Boolean(item.eventoId) && item.mostraPrenotati !== false;
   const hasCustomCta = Boolean(item.ctaTesto || category || url);
   const actions = [];
 
   if (canBook) {
-    actions.push(`<a class="btn btn-gold" href="#book" data-speciale-book="${esc(item.eventoId)}">Prenotati ora</a>`);
+    actions.push(`<a class="btn btn-main" href="#book" data-speciale-book="${esc(item.eventoId)}">Prenotati ora</a>`);
   }
   if (hasCustomCta && !(canBook && !category && !url && /prenotati/i.test(item.ctaTesto || ''))) {
     const href = category ? '#menu' : safeHref(url, '#book');
     const external = /^https?:/i.test(href);
-    actions.push(`<a class="btn ${canBook ? 'btn-ghost' : 'btn-gold'}" href="${esc(href)}"
+    actions.push(`<a class="btn ${canBook ? 'btn-ghost' : 'btn-main'}" href="${esc(href)}"
       ${category ? `data-speciale-category="${esc(category)}"` : ''}
       ${external ? 'target="_blank" rel="noopener"' : ''}>${esc(item.ctaTesto || 'Scopri di più')}</a>`);
   }
 
   return `
-    <article class="speciale-card" data-reveal>
-      <div class="speciale-inner">
-        <div class="speciale-media">
-          <img src="${esc(photoUrl(item.immagineUrl))}" alt="${esc(item.titolo || 'Speciale')}" loading="lazy" decoding="async" data-fallback="">
-        </div>
+    <article class="speciale-card">
+      <div class="speciale-inner${photo === DEFAULT_PHOTO ? ' is-text' : ''}">
+        ${photo === DEFAULT_PHOTO ? '' : `<div class="speciale-media">
+          <img src="${esc(photo)}" alt="${esc(item.titolo || 'Speciale')}" loading="lazy" decoding="async" data-fallback="">
+        </div>`}
         <div class="speciale-body">
           <p class="eyebrow">${esc(item.kicker || dateLabel || 'In corso')}</p>
           <h3>${esc(item.titolo || 'Speciale')}</h3>
@@ -630,10 +671,9 @@ async function loadSpeciali() {
   const container = $('#specialiContainer');
   if (!container) return;
   const list = await loadSpecialiData();
-  toggleSection('specialiSection', ['navSpeciali', 'mobileNavSpeciali'], list.length > 0);
+  toggleBlock('specialiSection', list.length > 0);
   if (!list.length) return;
   container.innerHTML = list.map(specialeHtml).join('');
-  observeReveal(container);
 }
 
 function initSpeciali() {
@@ -650,6 +690,38 @@ function initSpeciali() {
       openMenuCategory(category.dataset.specialeCategory);
     }
   });
+}
+
+/* ---------- Adesso al Corner: promo del giorno, speciali, promozioni, eventi ---------- */
+
+function syncPromos() {
+  const parts = ['dayPromo', 'specialiSection', 'promotionsSection', 'eventsSection'].map(id => document.getElementById(id));
+  toggleSection('promozioni', ['navPromozioni', 'mobileNavPromozioni'], parts.some(part => part && !part.hidden));
+}
+
+function toggleBlock(id, visible) {
+  const block = document.getElementById(id);
+  if (block) block.hidden = !visible;
+  syncPromos();
+}
+
+/* Promo del giorno impostata nel pannello. Quella segnata come prova non si mostra ai clienti. */
+async function loadDayPromo() {
+  const box = $('#dayPromo');
+  if (!box) return;
+  try {
+    const res = await fetch(API.advent, { headers: { Accept: 'application/json' } });
+    if (res.status === 204 || !res.ok) return;
+    const promo = await res.json();
+    const prize = String(promo?.sconto || '').trim();
+    if (!prize || promo.test) return;
+    box.innerHTML = `
+      <p class="day-promo-prize">${esc(prize)}</p>
+      <div><h3>${esc(promo.titolo || 'La promo di oggi')}</h3>${promo.descrizione ? `<p>${esc(promo.descrizione)}</p>` : ''}</div>`;
+    toggleBlock('dayPromo', true);
+  } catch (err) {
+    console.warn('Promo del giorno non disponibile', err);
+  }
 }
 
 /* ---------- Promozioni ---------- */
@@ -728,7 +800,7 @@ async function loadPromotions() {
     console.error(err);
     promotions = [];
   }
-  toggleSection('promotionsSection', ['navPromozioni', 'mobileNavPromozioni'], promotions.length > 0);
+  toggleBlock('promotionsSection', promotions.length > 0);
   if (!promotions.length) return;
 
   tabs.hidden = promotions.length < 2;
@@ -829,8 +901,9 @@ function renderEventGrids() {
     empty.hidden = state.events.length > 0;
     empty.textContent = 'Non ci sono eventi in programma al momento.';
   }
-  const popup = $('#eventsDialogGrid');
-  if (popup) popup.innerHTML = html;
+  const home = $('#eventsHomeGrid');
+  if (home) home.innerHTML = html;
+  toggleBlock('eventsSection', state.events.length > 0);
 }
 
 function loadEvents({ force = false } = {}) {
@@ -998,7 +1071,7 @@ async function submitEventForm(event) {
 
     eventEls.form.reset();
     eventEls.allergenBox.hidden = true;
-    syncPrivacyChecks();
+
     await closeDialog(eventEls.dialog);
     notify({
       title: 'Prenotazione confermata!',
@@ -1023,261 +1096,6 @@ async function submitEventForm(event) {
   }
 }
 
-async function maybeShowEventsPopup() {
-  // Chi arriva con un link diretto a una sezione non viene interrotto dal popup.
-  const deepLink = hashTarget().id;
-  if (deepLink && deepLink !== 'top') return;
-  if (store.get(STORAGE.booking) === null) return;
-  if (store.get(STORAGE.eventsPopup, 'sessionStorage')) return;
-  const events = await loadEvents();
-  if ($('dialog[open]')) return;
-  store.set(STORAGE.eventsPopup, 'true', 'sessionStorage');
-  if (events.length) openDialog($('#eventsDialog'));
-}
-
-/* ---------- Calendario Avvento ---------- */
-
-const adventEls = {
-  dialog: $('#adventDialog'),
-  card: $('#adventCard'),
-  inner: $('#adventCardInner'),
-  dayLabel: $('#adventDayLabel'),
-  dateLabel: $('#adventDateLabel'),
-  title: $('#adventTitle'),
-  prize: $('#adventPrize'),
-  prizeTitle: $('#adventPrizeTitle'),
-  prizeDesc: $('#adventPrizeDesc'),
-  closeBtn: $('#adventCloseBtn'),
-  skip: $('#adventSkip'),
-  fx: $('#adventFx'),
-};
-
-let adventAudioCtx = null;
-let adventFxRaf = 0;
-let adventOpened = false;
-
-function ensureAdventAudio() {
-  if (adventAudioCtx) return adventAudioCtx;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  adventAudioCtx = new Ctx();
-  return adventAudioCtx;
-}
-
-function playAdventTone(freq, start, duration, type = 'triangle', gain = 0.08) {
-  const ctx = ensureAdventAudio();
-  if (!ctx) return;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  amp.gain.setValueAtTime(0.0001, start);
-  amp.gain.exponentialRampToValueAtTime(gain, start + 0.02);
-  amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-  osc.connect(amp);
-  amp.connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + duration + 0.02);
-}
-
-function playAdventAppearSound() {
-  const ctx = ensureAdventAudio();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  const t = ctx.currentTime;
-  playAdventTone(523.25, t, 0.18, 'sine', 0.05);
-  playAdventTone(659.25, t + 0.1, 0.2, 'sine', 0.05);
-  playAdventTone(783.99, t + 0.2, 0.28, 'triangle', 0.06);
-}
-
-function playAdventRevealSound() {
-  const ctx = ensureAdventAudio();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  const t = ctx.currentTime;
-  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-    playAdventTone(freq, t + i * 0.07, 0.35, i % 2 ? 'triangle' : 'sine', 0.07);
-  });
-  // Scintillio acuto
-  playAdventTone(2093, t + 0.35, 0.5, 'sine', 0.035);
-}
-
-function spawnAdventConfetti(burst = false) {
-  const canvas = adventEls.fx;
-  if (!canvas || reduceMotion.matches) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  resize();
-
-  const colors = ['#f0c75e', '#c0392b', '#ffffff', '#1f6b3f', '#ff5a5a', '#ffe8a8', '#4ade80'];
-  const particles = [];
-  const count = burst ? 90 : 36;
-  for (let i = 0; i < count; i++) {
-    particles.push({
-      x: canvas.clientWidth * (0.35 + Math.random() * 0.3),
-      y: canvas.clientHeight * (burst ? 0.45 : 0.2),
-      vx: (Math.random() - 0.5) * (burst ? 10 : 3),
-      vy: (Math.random() * -6) - (burst ? 4 : 1),
-      g: 0.14 + Math.random() * 0.08,
-      size: 3 + Math.random() * 5,
-      rot: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 0.25,
-      color: colors[i % colors.length],
-      life: 1,
-    });
-  }
-
-  cancelAnimationFrame(adventFxRaf);
-  const tick = () => {
-    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-    let alive = false;
-    particles.forEach(p => {
-      p.vy += p.g;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.vr;
-      p.life -= 0.012;
-      if (p.life <= 0) return;
-      alive = true;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-      ctx.restore();
-    });
-    if (alive) adventFxRaf = requestAnimationFrame(tick);
-  };
-  adventFxRaf = requestAnimationFrame(tick);
-}
-
-function formatAdventDate(value) {
-  const raw = String(value ?? '').trim();
-  let date = null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
-  if (match) {
-    date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  } else if (raw) {
-    const parsed = new Date(raw);
-    if (!Number.isNaN(parsed.getTime())) date = parsed;
-  }
-  if (!date || Number.isNaN(date.getTime())) {
-    // Fallback: oggi in Europe/Rome
-    date = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }));
-  }
-  return date.toLocaleDateString('it-IT', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
-function fillAdventPromo(promo) {
-  const dateText = formatAdventDate(promo.data);
-  if (adventEls.dayLabel) {
-    adventEls.dayLabel.textContent = promo.test
-      ? '🎄 Anteprima natalizia'
-      : `🎄 Giorno ${promo.giorno} di Natale`;
-  }
-  if (adventEls.dateLabel) {
-    adventEls.dateLabel.textContent = dateText;
-    adventEls.dateLabel.hidden = !dateText;
-  }
-  if (adventEls.title) adventEls.title.textContent = promo.titolo || 'Apri il regalo';
-  if (adventEls.prize) adventEls.prize.textContent = promo.sconto || '';
-  if (adventEls.prizeTitle) adventEls.prizeTitle.textContent = promo.titolo || 'Regalo del giorno';
-  if (adventEls.prizeDesc) {
-    adventEls.prizeDesc.textContent = promo.descrizione || 'Mostra questo regalo allo staff del Corner. Buon Natale!';
-  }
-}
-
-function closeAdventDialog() {
-  const dialog = adventEls.dialog;
-  if (!dialog || !dialog.open) {
-    maybeShowEventsPopup();
-    return;
-  }
-  cancelAnimationFrame(adventFxRaf);
-  if (typeof dialog.close === 'function') dialog.close();
-  else dialog.removeAttribute('open');
-  maybeShowEventsPopup();
-}
-
-function flipAdventCard(promo) {
-  if (adventOpened || !adventEls.card) return;
-  adventOpened = true;
-  adventEls.card.classList.add('is-shake');
-  playAdventRevealSound();
-  setTimeout(() => {
-    adventEls.card.classList.remove('is-shake');
-    adventEls.card.classList.add('is-flipped');
-    adventEls.card.setAttribute('aria-label', 'Sorpresa rivelata');
-    spawnAdventConfetti(true);
-  }, reduceMotion.matches ? 0 : 280);
-}
-
-function openAdventDialog(promo) {
-  const dialog = adventEls.dialog;
-  if (!dialog || !adventEls.card) return;
-  adventOpened = false;
-  adventEls.card.classList.remove('is-flipped', 'is-shake');
-  fillAdventPromo(promo);
-  if (typeof dialog.showModal === 'function') dialog.showModal();
-  else {
-    dialog.classList.add('no-modal');
-    dialog.setAttribute('open', '');
-  }
-  playAdventAppearSound();
-  spawnAdventConfetti(false);
-
-  const onActivate = () => flipAdventCard(promo);
-  adventEls.card.onclick = onActivate;
-  adventEls.card.onkeydown = event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onActivate();
-    }
-  };
-  adventEls.closeBtn.onclick = () => closeAdventDialog();
-  adventEls.skip.onclick = () => closeAdventDialog();
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    closeAdventDialog();
-  }, { once: true });
-}
-
-async function maybeShowAdvent() {
-  const deepLink = hashTarget().id;
-  if (deepLink && deepLink !== 'top') return false;
-  if (store.get(STORAGE.booking) === null) return false;
-  if ($('dialog[open]')) return false;
-  if (!adventEls.dialog) return false;
-
-  try {
-    const res = await fetch(API.advent, { headers: { Accept: 'application/json' } });
-    if (res.status === 204 || !res.ok) return false;
-    const promo = await res.json();
-    // Slide vuota o senza premio → nessuna card.
-    if (!promo || !String(promo.sconto || '').trim()) return false;
-    // Ogni ingresso in pagina: la card esce di nuovo.
-    openAdventDialog(promo);
-    return true;
-  } catch (err) {
-    console.warn('Avvento non disponibile', err);
-    return false;
-  }
-}
-
 function initEvents() {
   const onTileClick = event => {
     const tile = event.target.closest('.event-tile');
@@ -1286,7 +1104,7 @@ function initEvents() {
     if (selected) openEventBooking(selected);
   };
   $('#eventCardsGrid')?.addEventListener('click', onTileClick);
-  $('#eventsDialogGrid')?.addEventListener('click', onTileClick);
+  $('#eventsHomeGrid')?.addEventListener('click', onTileClick);
 
   if (!eventEls.form) return;
   bindLiveValidation(eventEls.form);
@@ -1431,7 +1249,7 @@ async function submitReservation(event) {
     resEls.form.reset();
     resEls.allergenBox.hidden = true;
     setTimeOptions('Scegli prima la data');
-    syncPrivacyChecks();
+
     notify({
       title: 'Prenotazione confermata!',
       tone: 'success',
@@ -1628,8 +1446,13 @@ function applyGate() {
 
   const tableBanner = $('#tableFullBanner');
   const eventBanner = $('#eventFullBanner');
-  if (tableBanner) tableBanner.hidden = !tableBlocked;
-  if (eventBanner) eventBanner.hidden = !eventBlocked;
+  const show = (banner, blocked, text) => {
+    if (!banner) return;
+    $('span', banner).textContent = blocked ? text : '';
+    banner.hidden = !blocked;
+  };
+  show(tableBanner, tableBlocked, 'Siamo al completo: le prenotazioni tavolo sono momentaneamente chiuse.');
+  show(eventBanner, eventBlocked, 'Siamo al completo: le iscrizioni agli eventi sono momentaneamente chiuse.');
 
   if (resEls.form) {
     $$('input, select, textarea, button', resEls.form).forEach(control => {
@@ -1648,92 +1471,33 @@ async function loadGate() {
   applyGate();
 }
 
-/* ---------- Consensi ---------- */
+/* ---------- Mappa: Google parte solo se la si chiede ---------- */
 
-const consentEls = {
-  dialog: $('#consentDialog'),
-  booking: $('#consentBooking'),
-  social: $('#consentSocial'),
-};
+const mapCover = $('#map')?.innerHTML;
 
-function syncPrivacyChecks() {
-  if (store.get(STORAGE.booking) !== 'true') return;
-  if (resEls.privacy) resEls.privacy.checked = true;
-  if (eventEls.privacy) eventEls.privacy.checked = true;
+function showMap() {
+  const box = $('#map');
+  if (!box || $('iframe', box)) return;
+  box.innerHTML = `<iframe title="Mappa: Corner Pub, Piazza Duomo 58, Giovinazzo"
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6004.951500524103!2d16.67113567672038!3d41.189600371325696!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1347fa6060d4d62f%3A0xaf3c711416f94a0c!2sPiazza%20Duomo%2C%2058%2C%2070054%20Giovinazzo%20BA!5e0!3m2!1sit!2sit!4v1754061927629!5m2!1sit!2sit"
+    loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`;
+  $('#hideMap').hidden = false;
 }
 
-function setSocialEmbeds(enabled) {
-  const instagram = $('#instagram-embed-container');
-  const tiktok = $('#tiktok-embed-container');
-  const instagramPlaceholder = $('#instagram-placeholder');
-  const tiktokPlaceholder = $('#tiktok-placeholder');
-  if (!instagram || !tiktok) return;
-
-  if (!enabled) {
-    instagram.innerHTML = '';
-    tiktok.innerHTML = '';
-    instagramPlaceholder.hidden = false;
-    tiktokPlaceholder.hidden = false;
-    return;
-  }
-
-  // Solo iframe isolati: nessuno script di terze parti viene eseguito nella pagina.
-  const sandbox = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
-  if (!instagram.childElementCount) {
-    instagram.innerHTML = `<iframe src="https://www.instagram.com/corner_giovinazzo/embed" title="Profilo Instagram di Corner Pub" loading="lazy" scrolling="no" sandbox="${sandbox}"></iframe>`;
-    instagramPlaceholder.hidden = true;
-  }
-  if (!tiktok.childElementCount) {
-    tiktok.innerHTML = `<iframe src="https://www.tiktok.com/embed/@cornergiovinazzo" title="Profilo TikTok di Corner Pub" loading="lazy" scrolling="no" sandbox="${sandbox}"></iframe>`;
-    tiktokPlaceholder.hidden = true;
-  }
-}
-
-function openConsent({ required }) {
-  if (!consentEls.dialog) return;
-  consentEls.booking.checked = store.get(STORAGE.booking) === 'true';
-  consentEls.social.checked = store.get(STORAGE.social) === 'true';
-  consentEls.dialog.dataset.locked = String(required);
-  openDialog(consentEls.dialog);
-}
-
-async function saveConsent() {
-  store.set(STORAGE.booking, consentEls.booking.checked);
-  store.set(STORAGE.social, consentEls.social.checked);
-  setSocialEmbeds(consentEls.social.checked);
-  syncPrivacyChecks();
-  await closeDialog(consentEls.dialog);
-  toast('Preferenze salvate');
-  const shown = await maybeShowAdvent();
-  if (!shown) maybeShowEventsPopup();
-}
-
-function initConsent() {
-  if (!consentEls.dialog) return;
-  const booking = store.get(STORAGE.booking);
-  const social = store.get(STORAGE.social);
-
-  if (booking === null || social === null) {
-    openConsent({ required: true });
-  } else {
-    setSocialEmbeds(social === 'true');
-    syncPrivacyChecks();
-  }
-
-  $('#btnSaveConsent').addEventListener('click', saveConsent);
-  $('#btnAcceptAll').addEventListener('click', () => {
-    consentEls.booking.checked = true;
-    consentEls.social.checked = true;
-    saveConsent();
+function initMap() {
+  const box = $('#map');
+  if (!box) return;
+  box.addEventListener('click', event => {
+    if (!event.target.closest('#showMap')) return;
+    store.set(MAPS_CONSENT, true);
+    showMap();
   });
-  $('#openPrivacySettings')?.addEventListener('click', () => openConsent({ required: false }));
-
-  $$('[data-enable-social]').forEach(button => {
-    button.addEventListener('click', () => {
-      store.set(STORAGE.social, true);
-      setSocialEmbeds(true);
-    });
+  $('#hideMap').addEventListener('click', () => {
+    store.set(MAPS_CONSENT, false);
+    box.innerHTML = mapCover;
+    $('#hideMap').hidden = true;
   });
+  if (store.get(MAPS_CONSENT) === 'true') showMap();
 }
 
 /* ---------- Navigazione ---------- */
@@ -1770,7 +1534,7 @@ function initNav() {
 
   const navLinks = $$('.site-nav a[data-nav]');
   const dockLinks = $$('.app-dock a[data-dock]');
-  const sections = ['top', 'specialiSection', 'promotionsSection', 'menu', 'noi', 'book', 'social', 'dove']
+  const sections = ['top', 'noi', 'menu', 'promozioni', 'social', 'dove', 'book']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const order = id => sections.findIndex(section => section.id === id);
@@ -1788,7 +1552,7 @@ function initNav() {
       if (link.dataset.nav === current) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
-    const dockKey = order(current) >= order('book') ? 'book' : order(current) >= order('menu') ? 'menu' : 'top';
+    const dockKey = current === 'book' ? 'book' : order(current) >= order('menu') ? 'menu' : 'top';
     dockLinks.forEach(link => link.classList.toggle('is-active', link.dataset.dock === dockKey));
   };
   const onScroll = () => {
@@ -1803,28 +1567,17 @@ function initNav() {
 
 /* ---------- Hero, animazioni, immagini ---------- */
 
-function initHeroVideo() {
-  const video = $('#heroVideo');
-  if (!video || reduceMotion.matches || navigator.connection?.saveData) return;
-
-  const start = () => {
-    video.addEventListener('playing', () => video.classList.add('is-playing'), { once: true });
-    video.src = video.dataset.src;
-    video.play().catch(() => {});
-    if (!('IntersectionObserver' in window)) return;
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
-    }, { threshold: 0.05 }).observe(video);
-  };
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { once: true });
+function initToday() {
+  const { date } = romeNow();
+  const day = parseIsoDate(date);
+  const text = `Oggi, ${day.toLocaleDateString('it-IT', { weekday: 'long' })}: ${day.getDay() === 1 ? 'chiuso' : '18:00 – 00:00'}`;
+  $$('[data-today]').forEach(el => { el.textContent = text; });
 }
 
 let revealObserver = null;
 
 function observeReveal(root = document) {
-  const targets = $$('[data-reveal]:not(.is-in)', root);
+  const targets = $$('[data-rise]:not(.is-in)', root);
   if (!revealObserver) {
     targets.forEach(el => el.classList.add('is-in'));
     return;
@@ -1840,7 +1593,7 @@ function initReveal() {
         entry.target.classList.add('is-in');
         revealObserver.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    }, { rootMargin: '0px 0px -12% 0px' });
   }
   observeReveal();
 }
@@ -1897,7 +1650,7 @@ function init() {
   initDialogs();
   initReveal();
   initNav();
-  initHeroVideo();
+  initToday();
   initMenu();
   initSpeciali();
   initPromotions();
@@ -1929,11 +1682,8 @@ function init() {
 
   loadGate();
   loadEvents();
-  initConsent();
-  // Prima la card Avvento (1–23 dicembre), poi il popup eventi.
-  maybeShowAdvent().then(shown => {
-    if (!shown) maybeShowEventsPopup();
-  });
+  loadDayPromo();
+  initMap();
 }
 
 init();

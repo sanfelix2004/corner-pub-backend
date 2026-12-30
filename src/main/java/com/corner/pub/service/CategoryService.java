@@ -18,8 +18,8 @@ public class CategoryService {
     private final MenuItemService menuItemService;
 
     private static final List<String> PUBLIC_CATEGORY_ORDER = List.of(
-            "smash",
             "panini",
+            "smash",
             "bevande",
             "wrap",
             "sfizi",
