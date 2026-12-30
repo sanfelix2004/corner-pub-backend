@@ -22,9 +22,10 @@ const MAX_PEOPLE = 12;
 const EVENT_FIRST_SLOT = 20 * 60;
 const EVENT_LAST_SLOT = 23 * 60;
 
+// Come in un menù: burger, da dividere, piatti, dolci, da bere. Stesso ordine in CategoryService.java.
 const MENU_CATEGORY_ORDER = [
-  'panini', 'smash', 'bevande', 'wrap', 'sfizi', 'dolci', 'birre', 'fritti', 'starter',
-  'insalat', 'combo', 'bombette', 'polpette', 'carne', 'pinse', 'vino', 'toast',
+  'panini', 'smash', 'wrap', 'toast', 'combo', 'starter', 'fritti', 'sfizi', 'polpette', 'bombette',
+  'carne', 'pinse', 'insalat', 'dolci', 'spina', 'bottiglia', 'birre', 'vino', 'bevande',
 ];
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
