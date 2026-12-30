@@ -17,24 +17,27 @@ public class CategoryService {
     // private final MenuItemRepository menuItemRepository; // removed unused
     private final MenuItemService menuItemService;
 
+    // Stesso ordine in static/js/corner.js (MENU_CATEGORY_ORDER).
     private static final List<String> PUBLIC_CATEGORY_ORDER = List.of(
             "panini",
             "smash",
-            "bevande",
             "wrap",
-            "sfizi",
-            "dolci",
-            "birre",
-            "fritti",
-            "starter",
-            "insalat",
+            "toast",
             "combo",
-            "bombette",
+            "starter",
+            "fritti",
+            "sfizi",
             "polpette",
+            "bombette",
             "carne",
             "pinse",
+            "insalat",
+            "dolci",
+            "spina",
+            "bottiglia",
+            "birre",
             "vino",
-            "toast"
+            "bevande"
     );
 
     public List<Category> getAllCategories() {
