@@ -1,6 +1,5 @@
 package com.corner.pub.service;
 
-import com.corner.pub.exception.CornerPubException;
 import com.corner.pub.model.EventRegistration;
 import com.corner.pub.model.Reservation;
 import com.corner.pub.model.User;
@@ -254,38 +253,6 @@ public class MailService {
                         row("Evento", safe(reg.getEvent().getTitolo()))
                                 + row("Cliente", fullName(reg.getUser())),
                         null, null));
-    }
-
-    /**
-     * Messaggio dello staff Run Club. Aspetta l'esito, così chi invia sa chi lo ha ricevuto.
-     * Senza destinatario va allo staff, come prova.
-     */
-    public void sendRunClubMessage(String recipient, String subject, String text) {
-        if (!enabled) {
-            throw new CornerPubException("L'invio email è disattivato sul server.");
-        }
-        String[] to = recipient == null ? resolveRecipients() : new String[] { recipient };
-        waitForSlot();
-        try {
-            jakarta.mail.internet.MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "utf-8");
-            helper.setFrom(new InternetAddress(resolveFrom(), "Corner Run Club", "UTF-8"));
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(text, runClubHtml(text));
-            mailSender.send(mimeMessage);
-        } catch (Exception e) {
-            log.error("Invio email Run Club fallito: {}", e.getMessage(), e);
-            throw new CornerPubException("Email non inviata: il server di posta ha rifiutato o non risponde.");
-        }
-    }
-
-    private static String runClubHtml(String text) {
-        String body = esc(text)
-                .replaceAll("(https?://[^\\s<]+)", "<a href=\"$1\" style=\"color:#7c1c2d;\">$1</a>")
-                .replace("\n", "<br>");
-        return "<html><body style=\"margin:0;padding:24px;background:#ffffff;font-family:Arial,sans-serif;"
-                + "font-size:16px;line-height:1.5;color:#222222;\">" + body + "</body></html>";
     }
 
     public void sendTestEmail() {

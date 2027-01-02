@@ -1,7 +1,6 @@
 package com.corner.pub.controller.admin;
 
 import com.corner.pub.dto.request.EventRegistrationRequest;
-import com.corner.pub.dto.request.RunClubEmailRequest;
 import com.corner.pub.dto.request.RunClubEventRequest;
 import com.corner.pub.dto.request.RunClubRegistrationUpdateRequest;
 import com.corner.pub.dto.response.EventRegistrationResponse;
@@ -174,16 +173,6 @@ public class AdminRunClubController {
                                                 @RequestBody RunClubRegistrationUpdateRequest request) {
         try {
             return ResponseEntity.ok(runClubService.updateRegistration(id, request));
-        } catch (CornerPubException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
-    }
-
-    @PostMapping("/registrations/{id}/email")
-    public ResponseEntity<?> sendEmail(@PathVariable Long id, @RequestBody RunClubEmailRequest request) {
-        try {
-            runClubService.sendEmail(id, request);
-            return ResponseEntity.noContent().build();
         } catch (CornerPubException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
