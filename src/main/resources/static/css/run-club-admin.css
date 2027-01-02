@@ -234,3 +234,25 @@ dialog::backdrop { background: rgba(28, 20, 18, 0.45); }
 @media (max-width: 900px) {
   .split, .grid-2 { grid-template-columns: 1fr; }
 }
+
+.wa-split textarea { min-height: 220px; }
+.wa-fields { margin: 0 0 12px; }
+.wa-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #e3f4dc;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.wa-next { margin: 0 0 8px; }
+.wa-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid rgba(76, 16, 25, 0.12);
+  padding: 10px 0;
+}
+.wa-row.done { opacity: 0.65; }
+.wa-row span { color: #5a463f; }
+#waNext:not([href]) { opacity: 0.45; pointer-events: none; }

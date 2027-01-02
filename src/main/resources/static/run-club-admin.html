@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="images/corner-favicon-32.png?v=2" sizes="32x32" />
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2" />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/run-club-admin.css?v=7" />
+  <link rel="stylesheet" href="css/run-club-admin.css?v=8" />
 </head>
 <body>
   <header class="top">
@@ -30,6 +30,7 @@
     <button type="button" class="tab active" data-tab="uscite">Uscite</button>
     <button type="button" class="tab" data-tab="checkin">Check-in QR</button>
     <button type="button" class="tab" data-tab="iscritti">Iscritti</button>
+    <button type="button" class="tab" data-tab="whatsapp">WhatsApp</button>
     <button type="button" class="tab" data-tab="sponsor">Sponsor</button>
   </nav>
 
@@ -177,6 +178,40 @@
       </form>
     </section>
 
+    <section class="panel tab-panel" data-panel="whatsapp">
+      <h2>Messaggio agli iscritti</h2>
+      <p class="hint">Solo iscritti al Run Club: clienti e prenotazioni del pub non ci sono. Ogni messaggio si apre in WhatsApp già scritto con i dati della persona: tu premi Invia e torni qui per il prossimo.</p>
+      <div class="split wa-split">
+        <div>
+          <label for="waEvent">A chi</label>
+          <select id="waEvent"></select>
+          <label for="waFilter">Filtro</label>
+          <select id="waFilter">
+            <option value="all">Tutti</option>
+            <option value="unpaid">Solo chi deve pagare</option>
+            <option value="paid">Solo chi ha pagato</option>
+            <option value="shirt">Solo con maglietta</option>
+            <option value="noshirt">Solo senza maglietta</option>
+          </select>
+          <label for="waText">Messaggio</label>
+          <textarea id="waText" maxlength="1000" rows="11"></textarea>
+          <p class="hint">Tocca per inserire un dato personale:</p>
+          <div id="waFields" class="row wa-fields"></div>
+          <label for="waPreview">Anteprima</label>
+          <div id="waPreview" class="wa-preview" aria-live="polite"></div>
+        </div>
+        <div>
+          <p id="waTally" class="tally" role="status"></p>
+          <div class="row wa-next">
+            <a id="waNext" class="btn" target="_blank" rel="noopener">Apri il prossimo</a>
+            <button id="waReset" class="btn secondary" type="button">Nuovo invio</button>
+          </div>
+          <p id="waStatus" class="status" role="status"></p>
+          <div id="waList"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="panel tab-panel" data-panel="sponsor">
       <h2>Sponsor sul sito</h2>
       <form id="sponsorForm">
@@ -233,6 +268,7 @@
   </dialog>
 
   <script src="js/vendor/jsQR.js"></script>
-  <script src="js/run-club-admin.js?v=8"></script>
+  <script src="js/run-club-admin.js?v=9"></script>
+  <script src="js/run-club-whatsapp.js?v=1"></script>
 </body>
 </html>
