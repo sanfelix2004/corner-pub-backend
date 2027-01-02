@@ -561,7 +561,7 @@ public class EventRegistrationService {
                     "registrationId", reg.getId(),
                     "name", name,
                     "phone", phone,
-                    "waLink", whatsAppLink(phone, text),
+                    "waLink", WhatsAppLinks.link(phone, text),
                     "confirmUrl", confirmUrl
             ));
         }
@@ -595,18 +595,6 @@ public class EventRegistrationService {
                 + "Apri questo link e scegli Sì o No:\n"
                 + confirmUrl + "\n\n"
                 + "Grazie!";
-    }
-
-    private String whatsAppLink(String phone, String text) {
-        String digits = digitsOnly(phone);
-        if (digits.isEmpty()) {
-            return "#";
-        }
-        if (!digits.startsWith("39")) {
-            digits = "39" + digits;
-        }
-        return "https://wa.me/" + digits + "?text="
-                + java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private String normalizePhone(String phone) {
