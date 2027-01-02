@@ -30,7 +30,7 @@
     <button type="button" class="tab active" data-tab="uscite">Uscite</button>
     <button type="button" class="tab" data-tab="checkin">Check-in QR</button>
     <button type="button" class="tab" data-tab="iscritti">Iscritti</button>
-    <button type="button" class="tab" data-tab="whatsapp">WhatsApp</button>
+    <button type="button" class="tab" data-tab="whatsapp">Comunicazioni WhatsApp</button>
     <button type="button" class="tab" data-tab="sponsor">Sponsor</button>
   </nav>
 
@@ -179,37 +179,52 @@
     </section>
 
     <section class="panel tab-panel" data-panel="whatsapp">
-      <h2>Messaggio agli iscritti</h2>
-      <p class="hint">Solo iscritti al Run Club: clienti e prenotazioni del pub non ci sono. Ogni messaggio si apre in WhatsApp già scritto con i dati della persona: tu premi Invia e torni qui per il prossimo.</p>
-      <div class="split wa-split">
-        <div>
-          <label for="waEvent">A chi</label>
-          <select id="waEvent"></select>
-          <label for="waFilter">Filtro</label>
-          <select id="waFilter">
-            <option value="all">Tutti</option>
-            <option value="unpaid">Solo chi deve pagare</option>
-            <option value="paid">Solo chi ha pagato</option>
-            <option value="shirt">Solo con maglietta</option>
-            <option value="noshirt">Solo senza maglietta</option>
-          </select>
-          <label for="waText">Messaggio</label>
-          <textarea id="waText" maxlength="1000" rows="11"></textarea>
-          <p class="hint">Tocca per inserire un dato personale:</p>
-          <div id="waFields" class="row wa-fields"></div>
-          <label for="waPreview">Anteprima</label>
-          <div id="waPreview" class="wa-preview" aria-live="polite"></div>
-        </div>
-        <div>
-          <p id="waTally" class="tally" role="status"></p>
-          <div class="row wa-next">
-            <a id="waNext" class="btn" target="_blank" rel="noopener">Apri il prossimo</a>
-            <button id="waReset" class="btn secondary" type="button">Nuovo invio</button>
+      <h2>Comunicazioni WhatsApp</h2>
+
+      <div id="waCompose">
+        <p class="hint">Scegli la corsa e i partecipanti. WhatsApp si apre con il messaggio già scritto per ognuno: tu premi Invia.</p>
+        <div class="split wa-split">
+          <div>
+            <label for="waEvent">Corsa</label>
+            <select id="waEvent"></select>
+            <label for="waText">Messaggio</label>
+            <textarea id="waText" maxlength="1500" rows="10"></textarea>
+            <p class="hint">Tocca per inserire un dato del partecipante o della corsa:</p>
+            <div id="waFields" class="row wa-fields"></div>
+            <label for="waPoster">Locandina (facoltativa)</label>
+            <input id="waPoster" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            <p class="hint">Il messaggio conterrà il link alla locandina. Dal computer puoi anche copiarla e incollarla nella chat.</p>
+            <label for="waPreview">Anteprima</label>
+            <div id="waPreview" class="wa-preview"></div>
           </div>
-          <p id="waStatus" class="status" role="status"></p>
-          <div id="waList"></div>
+          <div>
+            <p id="waTally" class="tally" role="status"></p>
+            <div class="row wa-pick">
+              <button class="btn small secondary" type="button" data-pick="all">Tutti</button>
+              <button class="btn small secondary" type="button" data-pick="none">Nessuno</button>
+              <button class="btn small secondary" type="button" data-pick="unpaid">Solo da pagare</button>
+            </div>
+            <div id="waPeople" class="wa-people"></div>
+            <p class="hint">Usalo per informazioni sulla corsa. Per le promozioni serve un consenso a parte, che l'iscrizione non raccoglie.</p>
+            <button id="waCreate" class="btn" type="button">Invia comunicazione WhatsApp</button>
+          </div>
         </div>
       </div>
+
+      <div id="waRun" class="hidden">
+        <p id="waRunTitle" class="tally"></p>
+        <div id="waStep" class="wa-step"></div>
+        <div id="waRunPoster"></div>
+        <div class="row">
+          <button id="waBack" class="btn secondary" type="button">Torna alle comunicazioni</button>
+          <button id="waClose" class="btn secondary" type="button">Chiudi senza finire</button>
+        </div>
+        <div id="waRunList" class="wa-run-list"></div>
+      </div>
+      <p id="waStatus" class="status" role="status"></p>
+
+      <h2 class="spaced">Storico comunicazioni</h2>
+      <div id="waHistory"></div>
     </section>
 
     <section class="panel tab-panel" data-panel="sponsor">
