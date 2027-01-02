@@ -245,6 +245,7 @@ dialog::backdrop { background: rgba(28, 20, 18, 0.45); }
   padding: 12px 14px;
 }
 .wa-next { margin: 0 0 8px; }
+.wa-next .hidden { display: none; }
 .wa-row {
   display: flex;
   justify-content: space-between;
@@ -256,3 +257,4 @@ dialog::backdrop { background: rgba(28, 20, 18, 0.45); }
 .wa-row.done { opacity: 0.65; }
 .wa-row span { color: #5a463f; }
 #waNext:not([href]) { opacity: 0.45; pointer-events: none; }
+#waSend:disabled, #waTest:disabled { opacity: 0.45; cursor: default; }

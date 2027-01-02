@@ -1,6 +1,7 @@
 package com.corner.pub.service;
 
 import com.corner.pub.dto.request.EventRequest;
+import com.corner.pub.dto.request.RunClubEmailRequest;
 import com.corner.pub.dto.request.RunClubEventRequest;
 import com.corner.pub.dto.request.RunClubRegistrationUpdateRequest;
 import com.corner.pub.dto.response.EventRegistrationResponse;
@@ -38,19 +39,22 @@ public class RunClubService {
     private final EventService eventService;
     private final EventRegistrationService registrationService;
     private final RunClubTicketService ticketService;
+    private final MailService mailService;
 
     public RunClubService(EventRepository eventRepository,
                           EventRegistrationRepository registrationRepository,
                           UserRepository userRepository,
                           EventService eventService,
                           EventRegistrationService registrationService,
-                          RunClubTicketService ticketService) {
+                          RunClubTicketService ticketService,
+                          MailService mailService) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
         this.userRepository = userRepository;
         this.eventService = eventService;
         this.registrationService = registrationService;
         this.ticketService = ticketService;
+        this.mailService = mailService;
     }
 
     @Transactional(readOnly = true)
@@ -210,6 +214,23 @@ public class RunClubService {
     public List<EventRegistrationResponse> attendees(Long eventId) {
         requireRun(eventId);
         return registrationService.getRegistrationsByEventId(eventId);
+    }
+
+    /** Scrive a un iscritto: l'indirizzo è sempre quello salvato nell'iscrizione. */
+    public void sendEmail(Long registrationId, RunClubEmailRequest request) {
+        EventRegistration registration = registrationRepository.findById(registrationId)
+                .filter(found -> found.getEvent().isRunClub())
+                .orElseThrow(() -> new CornerPubException("Iscrizione non trovata."));
+        String subject = request.oggetto() == null ? "" : request.oggetto().replaceAll("\\s+", " ").trim();
+        String text = request.testo() == null ? "" : request.testo().trim();
+        if (subject.isEmpty() || subject.length() > 150 || text.isEmpty() || text.length() > 4000) {
+            throw new CornerPubException("Scrivi oggetto e messaggio, senza superare la lunghezza massima.");
+        }
+        String email = blankToNull(registration.getEmail());
+        if (!request.prova() && email == null) {
+            throw new CornerPubException("Questo iscritto non ha un'email.");
+        }
+        mailService.sendRunClubMessage(request.prova() ? null : email, subject, text);
     }
 
     @Transactional

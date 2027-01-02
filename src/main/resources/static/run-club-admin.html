@@ -30,7 +30,7 @@
     <button type="button" class="tab active" data-tab="uscite">Uscite</button>
     <button type="button" class="tab" data-tab="checkin">Check-in QR</button>
     <button type="button" class="tab" data-tab="iscritti">Iscritti</button>
-    <button type="button" class="tab" data-tab="whatsapp">WhatsApp</button>
+    <button type="button" class="tab" data-tab="messaggi">Messaggi</button>
     <button type="button" class="tab" data-tab="sponsor">Sponsor</button>
   </nav>
 
@@ -178,11 +178,16 @@
       </form>
     </section>
 
-    <section class="panel tab-panel" data-panel="whatsapp">
+    <section class="panel tab-panel" data-panel="messaggi">
       <h2>Messaggio agli iscritti</h2>
-      <p class="hint">Solo iscritti al Run Club: clienti e prenotazioni del pub non ci sono. Ogni messaggio si apre in WhatsApp già scritto con i dati della persona: tu premi Invia e torni qui per il prossimo.</p>
+      <p class="hint">Solo iscritti al Run Club: clienti e prenotazioni del pub non ci sono. Ognuno riceve il messaggio con i propri dati.</p>
       <div class="split wa-split">
         <div>
+          <label for="waChannel">Come</label>
+          <select id="waChannel">
+            <option value="email">Email, invio automatico a tutti</option>
+            <option value="whatsapp">WhatsApp, una chat alla volta</option>
+          </select>
           <label for="waEvent">A chi</label>
           <select id="waEvent"></select>
           <label for="waFilter">Filtro</label>
@@ -193,6 +198,10 @@
             <option value="shirt">Solo con maglietta</option>
             <option value="noshirt">Solo senza maglietta</option>
           </select>
+          <div id="waSubjectWrap">
+            <label for="waSubject">Oggetto</label>
+            <input id="waSubject" maxlength="120" />
+          </div>
           <label for="waText">Messaggio</label>
           <textarea id="waText" maxlength="1000" rows="11"></textarea>
           <p class="hint">Tocca per inserire un dato personale:</p>
@@ -203,6 +212,8 @@
         <div>
           <p id="waTally" class="tally" role="status"></p>
           <div class="row wa-next">
+            <button id="waSend" class="btn" type="button">Invia a tutti</button>
+            <button id="waTest" class="btn secondary" type="button">Manda una prova allo staff</button>
             <a id="waNext" class="btn" target="_blank" rel="noopener">Apri il prossimo</a>
             <button id="waReset" class="btn secondary" type="button">Nuovo invio</button>
           </div>
@@ -269,6 +280,6 @@
 
   <script src="js/vendor/jsQR.js"></script>
   <script src="js/run-club-admin.js?v=9"></script>
-  <script src="js/run-club-whatsapp.js?v=1"></script>
+  <script src="js/run-club-messaggi.js?v=1"></script>
 </body>
 </html>
