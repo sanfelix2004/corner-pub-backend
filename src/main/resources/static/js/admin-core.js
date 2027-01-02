@@ -97,8 +97,8 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
 const cleanPhone = value => String(value ?? '').trim().replace(/^(\+|00)39/, '').replace(/\D/g, '');
 const waNumber = value => {
-  const digits = String(value ?? '').replace(/\D/g, '');
-  return digits.length > 10 && digits.startsWith('39') ? digits : `39${digits}`;
+  const digits = String(value ?? '').replace(/\D/g, '').replace(/^00/, '');
+  return digits.length > 10 ? digits : `39${digits}`;
 };
 const contactLinks = person => (cleanPhone(person.phone) ? `
   <a class="icon-btn" href="tel:${cleanPhone(person.phone)}" aria-label="Chiama ${esc(fullName(person))}">${icon('phone')}</a>

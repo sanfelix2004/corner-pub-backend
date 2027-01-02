@@ -138,22 +138,6 @@ public class MailService {
         }
     }
 
-    private String whatsAppLink(String phone, String message) {
-        try {
-            String cleanPhone = phone == null ? "" : phone.replaceAll("[^0-9]", "");
-            if (cleanPhone.isBlank() || "-".equals(cleanPhone)) {
-                return "#";
-            }
-            if (!cleanPhone.startsWith("39")) {
-                cleanPhone = "39" + cleanPhone;
-            }
-            return "https://wa.me/" + cleanPhone + "?text="
-                    + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return "#";
-        }
-    }
-
     public void notifyReservationCreated(Reservation r) {
         DateTimeFormatter df = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         DateTimeFormatter tf = DateTimeFormatter.ofPattern("HH:mm");
@@ -180,7 +164,7 @@ public class MailService {
         sendHtml("Nuova prenotazione · " + fullName + " · " + date + " " + time,
                 staffEmail("Nuova prenotazione tavolo",
                         "È arrivata una prenotazione dal sito o dal back office.",
-                        rows, whatsAppLink(phone, waMsg),
+                        rows, WhatsAppLinks.link(phone, waMsg),
                         "Apri WhatsApp e conferma al cliente"));
     }
 
@@ -242,7 +226,7 @@ public class MailService {
         sendHtml(subject,
                 staffEmail(runClub ? "Nuova iscrizione Run Club" : "Nuova iscrizione evento",
                         runClub ? "Qualcuno si è iscritto a un'uscita del Run Club." : "Qualcuno si è iscritto a un evento.",
-                        rows, whatsAppLink(phone, waMsg),
+                        rows, WhatsAppLinks.link(phone, waMsg),
                         "Apri WhatsApp e conferma al cliente"));
     }
 
